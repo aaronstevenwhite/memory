@@ -135,11 +135,12 @@ export module Parallel : LinearStores
 export record Simplified {hippocampal_decay : Real, transfer : Real, cortical_decay : Real, hippocampus : Real, cortex : Real, hippocampal_recall : Real, cortical_recall : Real, guess : Real}
 
 object Trial : FinSet 1
+object Outcome : Bool
 object Route : FinSet 3
 
 # Eqs. 6 to 9: the hippocampal trace answers, or else the cortical trace, or
 # else a guess that is correct with probability b_p.
-program respond(h : Real, s : Real, guess : Real, correct : Bool) : Trial -> Trial
+program respond(h : Real, s : Real, guess : Real, correct : Bool) : Trial -> Outcome
     let routes = [h, (1.0 - h) * s, (1.0 - h) * (1.0 - s)]
     marginalize route : Route <- Categorical(probs=routes)
         let chances = [1.0, 1.0, guess]

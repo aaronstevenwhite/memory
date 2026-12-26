@@ -105,6 +105,7 @@ In the dual-process model of [Yonelinas (1994)](https://doi.org/10.1037/0278-739
 
 ```qvr
 object Trial : FinSet 1
+object ResponsePosition : Int
 object Recollected : FinSet 2
 
 #! The status of an item relative to the question asked of it.
@@ -133,7 +134,7 @@ export record Tested {item : Item, question : Question}
 # is rated k, and evidence below every criterion is rated 0, for any finite
 # criteria, so the ordinal law at that location is the point mass at the
 # routed endpoint.
-program confidence[k : Nat](recalled : Real, mean : Real, criteria : Real[Fin k], top : Bool, category : Int) : Trial -> Trial
+program confidence[k : Nat](recalled : Real, mean : Real, criteria : Real[Fin k], top : Bool, category : Int) : Trial -> ResponsePosition
     let far <- M.inf()
     let edge = select(top, far, -far)
     let prior = [1.0 - recalled, recalled]
@@ -242,7 +243,7 @@ where
 #! The class of what one coordinate stores against a probe value: 0 if it
 #! is unfilled, 1 if it holds the probe's value, and 2 if it holds another.
 #! The t attempts all fail with probability (1 - u*)^t.
-export program stores(p : RemParams, studied : Int, probe : Int, class : Int) : Trial -> Trial
+export program stores(p : RemParams, studied : Int, probe : Int, class : Int) : Trial -> ResponsePosition
     let unfilled = exp(real(p.attempts) * log(1.0 - p.attempt_rate))
     let fill = [unfilled, 1.0 - unfilled]
     let copy = [1.0 - p.copying, p.copying]
@@ -288,7 +289,7 @@ export define configurations[s : Nat, n : Nat, w : Nat]() : Int[Fin s, Fin n, Fi
 #! REM.1: the configuration of classes is drawn as one latent, the odds of
 #! the probe are read from it, and the rating is the number of criteria
 #! that the odds exceed strictly.
-export program rem_rated[w : Nat, n : Nat, s : Nat, k : Nat](law : Real[Fin s], codes : Int[Fin s, Fin n, Fin w], matches : Real[Fin w], mismatch : Real, criteria : Real[Fin k], category : Int) : Trial -> Trial
+export program rem_rated[w : Nat, n : Nat, s : Nat, k : Nat](law : Real[Fin s], codes : Int[Fin s, Fin n, Fin w], matches : Real[Fin w], mismatch : Real, criteria : Real[Fin k], category : Int) : Trial -> ResponsePosition
     marginalize code : s <- Categorical(probs=law)
         let stored = codes[code]
         let ratios = for i : Fin n. prod(for j : Fin w. select(stored[i, j] == 0, 1.0, select(stored[i, j] == 1, matches[j], mismatch)))
@@ -351,7 +352,7 @@ export define intensity[e : Nat, n : Nat](events : Real[Fin e, Fin n], keep : Bo
 
 #! The encoding: the mask is drawn as one latent and summed out, and the
 #! rating of the probe against the stored events is observed.
-export program minerva_rated[e : Nat, n : Nat, s : Nat, k : Nat](law : Real[Fin s], keeps : Bool[Fin s, Fin e, Fin n], events : Real[Fin e, Fin n], probe : Real[Fin n], criteria : Real[Fin k], category : Int) : Trial -> Trial
+export program minerva_rated[e : Nat, n : Nat, s : Nat, k : Nat](law : Real[Fin s], keeps : Bool[Fin s, Fin e, Fin n], events : Real[Fin e, Fin n], probe : Real[Fin n], criteria : Real[Fin k], category : Int) : Trial -> ResponsePosition
     marginalize mask : s <- Categorical(probs=law)
         let keep = keeps[mask]
         let evidence <- intensity(events, keep, probe)

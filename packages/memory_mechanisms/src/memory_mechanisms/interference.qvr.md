@@ -48,19 +48,21 @@ export define activation[n : Nat, m : Nat](bindings : Real[Fin n, Fin m], cue : 
     return output_retention * cued + uncued + background
 
 object Probe : FinSet 1
+object ResponsePosition : Int
 
 #! Direct retrieval of one of n responses bound to m contexts under the
 #! rule R.
 export module Retrieval(R : C.ChoiceRule)
-    export program respond[n : Nat, m : Nat](p : R.Params, bindings : Real[Fin n, Fin m], cue : Real[Fin m], output_retention : Real, uncued : Real[Fin n], background : Real, response : Int) : Probe -> Probe
+    export program respond[n : Nat, m : Nat](p : R.Params, bindings : Real[Fin n, Fin m], cue : Real[Fin m], output_retention : Real, uncued : Real[Fin n], background : Real, response : Fin n) : Probe -> ResponsePosition
         let signal <- activation(bindings, cue, output_retention, uncued, background)
         let law <- R.probabilities(p, signal)
         observe response <- Categorical(probs=law)
-        return response
+        let position = int(response)
+        return position
 
     define weighed[n : Nat, m : Nat](p : R.Params, bindings : Real[Fin n, Fin m], cue : Real[Fin m], output_retention : Real, uncued : Real[Fin n], background : Real, response : Int) : Int * LogWeight !{} =
         handle score with Weights.weigh[Int] in
-            respond[n, m](p, bindings, cue, output_retention, uncued, background, response)
+            respond[n, m](p, bindings, cue, output_retention, uncued, background, from_int[Fin n](response))
 
     export define probability[n : Nat, m : Nat](p : R.Params, bindings : Real[Fin n, Fin m], cue : Real[Fin m], output_retention : Real, uncued : Real[Fin n], background : Real, response : Int) : Real !{} =
         let run <- weighed[n, m](p, bindings, cue, output_retention, uncued, background, response)

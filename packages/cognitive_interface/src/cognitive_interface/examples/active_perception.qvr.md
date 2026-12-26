@@ -270,32 +270,35 @@ family Picture : Type deriving (Eq)
     constructor Frame : Picture
 
 object Trial : FinSet 1
+object ResponsePosition : Int
 
 #! A record of the viewer: the gaze (0 far, 1 near) and whether the next
 #! picture was seen.
 record Viewing {gaze : Int, framed : Bool}
 
 # The gaze alone, for a record that ends before the next picture.
-program glance(gaze : Int) : Trial -> Trial
+program glance(gaze : Fin 2) : Trial -> ResponsePosition
     observe gaze <- Categorical(probs=[0.75, 0.25])
-    return gaze
+    let position = int(gaze)
+    return position
 
 # The gaze, and then the time that passes before the next picture is
 # available: uniform up to one second after a near gaze and up to three
 # after a far one.
-program look(gaze : Int, elapsed : Real) : Trial -> Trial
+program look(gaze : Fin 2, elapsed : Real) : Trial -> ResponsePosition
     observe gaze <- Categorical(probs=[0.75, 0.25])
-    let longest = select(gaze == 1, 1.0, 3.0)
+    let longest = select(int(gaze) == 1, 1.0, 3.0)
     observe elapsed <- Uniform(low=0.0, high=longest)
-    return gaze
+    let position = int(gaze)
+    return position
 
 define weigh_glance(gaze : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        glance(gaze)
+        glance(from_int[Fin 2](gaze))
 
 define weigh_look(gaze : Int, elapsed : Real) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        look(gaze, elapsed)
+        look(from_int[Fin 2](gaze), elapsed)
 
 # The viewer reads the admitted inputs: a scene alone gives the law of the
 # gaze, and a scene followed by a frame gives the joint density of the gaze

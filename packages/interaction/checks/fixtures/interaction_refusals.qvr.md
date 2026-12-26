@@ -11,27 +11,30 @@ import interaction as K
 import interaction.runs as Runs
 
 object Trial : FinSet 1
+object ResponsePosition : Int
 object Gate : FinSet 2
 
 # A gate whose weights have a total of zero.
-program zero_total(outcome : Int) : Trial -> Trial
+program zero_total(outcome : Fin 2) : Trial -> ResponsePosition
     let gate = [0.0, 0.0]
     marginalize stopped : Gate <- Categorical(probs=gate)
         let law = [0.5, 0.5]
         observe outcome <- Categorical(probs=law)
-    return outcome
+    let position = int(outcome)
+    return position
 
 # A gate with an infinite weight: exp(1000) overflows in double precision.
-program infinite_weight(outcome : Int) : Trial -> Trial
+program infinite_weight(outcome : Fin 2) : Trial -> ResponsePosition
     let gate = [exp(1000.0), 1.0]
     marginalize stopped : Gate <- Categorical(probs=gate)
         let law = [0.5, 0.5]
         observe outcome <- Categorical(probs=law)
-    return outcome
+    let position = int(outcome)
+    return position
 
 define weigh_zero(outcome : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        zero_total(outcome)
+        zero_total(from_int[Fin 2](outcome))
 
 define zero_total_probability(outcome : Int) : Real !{} =
     let run <- weigh_zero(outcome)
@@ -39,7 +42,7 @@ define zero_total_probability(outcome : Int) : Real !{} =
 
 define weigh_infinite(outcome : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        infinite_weight(outcome)
+        infinite_weight(from_int[Fin 2](outcome))
 
 define infinite_weight_probability(outcome : Int) : Real !{} =
     let run <- weigh_infinite(outcome)

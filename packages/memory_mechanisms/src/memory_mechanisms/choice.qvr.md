@@ -103,18 +103,20 @@ export module Gumbel : ChoiceRule
         return weights / sum(weights)
 
 object Trial : FinSet 1
+object ResponsePosition : Int
 
 #! A rule as a decision model: the response among n alternatives is drawn
 #! from the rule's law.
 export module Respond(R : ChoiceRule)
-    export program respond[n : Nat](p : R.Params, strengths : Real[Fin n], response : Int) : Trial -> Trial
+    export program respond[n : Nat](p : R.Params, strengths : Real[Fin n], response : Fin n) : Trial -> ResponsePosition
         let law <- R.probabilities(p, strengths)
         observe response <- Categorical(probs=law)
-        return response
+        let position = int(response)
+        return position
 
     define weighed[n : Nat](p : R.Params, strengths : Real[Fin n], response : Int) : Int * LogWeight !{} =
         handle score with Weights.weigh[Int] in
-            respond[n](p, strengths, response)
+            respond[n](p, strengths, from_int[Fin n](response))
 
     export define probability[n : Nat](p : R.Params, strengths : Real[Fin n], response : Int) : Real !{} =
         let run <- weighed[n](p, strengths, response)
@@ -155,7 +157,7 @@ test "an activation at the threshold is retrieved with probability one half" [nu
 The law of a rating is checked against the standard normal distribution function: with evidence of mean $1/2$ and standard deviation 1 and criteria 0 and 1, the three ratings have probabilities $\Phi(-1/2)$, $\Phi(1/2) - \Phi(-1/2)$ and $\Phi(-1/2)$. With a spread of $10^{-6}$, every score away from the criteria receives its own rating with probability 1. The point law is checked, with no tolerance, to put mass one on its value and mass zero on the ratings beside it.
 
 ```qvr
-program rated(location : Real, spread : Real, response : Int) : Trial -> Trial
+program rated(location : Real, spread : Real, response : Int) : Trial -> ResponsePosition
     let criteria = [0.0, 1.0]
     observe response <- Ordinal(location=location, spread=spread, criteria=criteria)
     return response
@@ -172,7 +174,7 @@ define sharp(score : Real) : Real !{} =
     let r <- rating[2](score, [0.0, 1.0])
     rating_probability(score, 0.000001, r)
 
-program pointed(value : Int, response : Int) : Trial -> Trial
+program pointed(value : Int, response : Int) : Trial -> ResponsePosition
     observe response <- Point(value=value)
     return response
 

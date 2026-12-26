@@ -232,7 +232,7 @@ define searching(at : Real[Fin 4], last : Real[Fin 4]) : Probe !{} =
 # largest feature exceeds .999, omits at the deadline, and otherwise moves.
 define advance(state : Probe, features : Real[Fin 4], moved : Real[Fin 4], k : Int) : Probe !{} =
     let top = max(features)
-    let best = argmax(features)
+    let best = int(argmax(features))
     let converged = k > 0 && sum(abs(features - state.last)) < 0.001
     let reported : <searching, omitted, reported : Int> = <reported = best>
     let omitted : <searching, omitted, reported : Int> = <omitted>

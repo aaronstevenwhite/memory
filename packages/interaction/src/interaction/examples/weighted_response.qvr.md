@@ -9,15 +9,17 @@ This example computes the probability that a step assigns to one action. A step 
 import std.weights as Weights
 
 object Trial : FinSet 1
+object ResponsePosition : Int
 
 # Action 0 is recall and action 1 is omit.
-program respond(action : Int) : Trial -> Trial
+program respond(action : Fin 2) : Trial -> ResponsePosition
     observe action <- Categorical(probs=[0.75, 0.25])
-    return action
+    let position = int(action)
+    return position
 
 define weighed(action : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        respond(action)
+        respond(from_int[Fin 2](action))
 
 define probability() : Real !{} =
     let run <- weighed(0)

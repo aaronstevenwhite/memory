@@ -270,22 +270,24 @@ property "storing a pattern adds its superposed term less the self-coupling" [nu
 # state reached compared with a target state; `reached` is observed as one
 # when the two agree.
 object Attempts : FinSet 1
+object ResponsePosition : Int
 
-program drawn_settle[n : Nat](weights : Real[Fin n, Fin n], bits : Real[Fin n], target : Real[Fin n], reached : Int) : Attempts -> Attempts
-    let sites = for i : Fin n. 1.0
+program drawn_settle[n : Nat](weights : Real[Fin n, Fin n], bits : Real[Fin n], target : Real[Fin n], reached : Fin 2) : Attempts -> ResponsePosition
+    let sites = normalize(for i : Fin n. 1.0)
     let threshold = for i : Fin n. 0.0
     marginalize first : n <- Categorical(probs=sites)
         marginalize second : n <- Categorical(probs=sites)
             marginalize third : n <- Categorical(probs=sites)
-                let state <- Hopfield.settle(weights, bits, threshold, [first, second, third])
+                let state <- Hopfield.settle(weights, bits, threshold, [int(first), int(second), int(third)])
                 let agree = prod(for i : Fin n. select(state[i] == target[i], 1.0, 0.0))
                 let law = [1.0 - agree, agree]
                 observe reached <- Categorical(probs=law)
-    return reached
+    let position = int(reached)
+    return position
 
 define drawn_weight[n : Nat](weights : Real[Fin n, Fin n], bits : Real[Fin n], target : Real[Fin n]) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        drawn_settle[n](weights, bits, target, 1)
+        drawn_settle[n](weights, bits, target, from_int[Fin 2](1))
 
 define drawn(target : Real[Fin 3]) : Real !{} =
     let memory <- Hopfield.store[3]([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], [1.0, 1.0, 0.0])
