@@ -127,12 +127,13 @@ define second_law(s : Study, k : Int) : Real[Fin 6] !{} =
 # The opening of recall from the studied state: the first output is chosen
 # from the end-of-list context, its retrieved context drives the drift, and
 # the second output is chosen from the drifted context.
-program opening(s : Study, first : Int, second : Int) : Trial -> Trial
+program opening(s : Study, first : Fin 6, second : Fin 6) : Trial -> Trial
     let one <- first_law(s)
     observe first <- Categorical(probs=one)
-    let two <- second_law(s, first)
+    let two <- second_law(s, int(first))
     observe second <- Categorical(probs=two)
-    return second
+    let output = int(second)
+    return output
 
 define opening_weight(module L : ItemToContext, distractors : Int, first : Int, second : Int) : Real !{} =
     let s <- studied(L, distractors)
@@ -141,7 +142,7 @@ define opening_weight(module L : ItemToContext, distractors : Int, first : Int, 
 
 define weighed(s : Study, first : Int, second : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        opening(s, first, second)
+        opening(s, from_int[Fin 6](first), from_int[Fin 6](second))
 
 property "the increment to one column is the projection rule of Eq. 12" [numbers=float64] forall (distractors : Int in [0, 7], first : Int in [0, 2, 5], second : Int in [1, 4]) =
     expect opening_weight(Increment, distractors, first, second) == opening_weight(Projection, distractors, first, second) within 1e-12

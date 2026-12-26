@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Define motor adaptation with several rates of learning, with parallel and cascade realizations, for one trial and as a scan over a schedule, in `memory_mechanisms.motor`.
 - Define response rules in `memory_mechanisms.choice`: ratings from a vector of criteria, their law under normal evidence, and the point law of a rating that the evidence fixes, the ratio and Gumbel rules for choosing among alternatives, and retrieval against a noisy threshold.
 - Define retention curves, two-store systems, the strength of a history of uses, and base-level activation in `memory_mechanisms.forgetting`, and the entry and displacement laws of a rehearsal buffer in `memory_mechanisms.rehearsal`.
+- Observe or sample the place vacated on entry into a full buffer with `Uniform.Displaced` or `Ranked.Displaced` in `memory_mechanisms.rehearsal`.
 - Define recognition models over confidence criteria, with dual-process, REM, and MINERVA 2 instances and their ROC points, in `memory_mechanisms.recognition`.
 - Document reductions between models, fixed-size summaries for retrieval, the coverage of published models in nine domains, and the survey behind it, in the modules `memory_mechanisms.reductions`, `memory_mechanisms.summaries`, `memory_mechanisms.coverage`, and `memory_mechanisms.survey`.
 - Add the example `fact_recall`.
