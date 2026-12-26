@@ -95,7 +95,7 @@ define cue_joint() : Real[Fin 8] !{} =
 
 define fed_contexts() : Real[Fin 8, Fin 2] !{} =
     let h <- histories()
-    return for k : Fin 8, t : Fin 2. real(h[k, t])
+    return for k : Fin 8, t : Fin 2. real(h[k, int(t)])
 
 define feedback_weight(cued : Real[Fin 8], contexts : Real[Fin 8, Fin 2]) : Real[Fin 2] * LogWeight !{} =
     handle score with Weights.weigh[Real[Fin 2]] in
@@ -148,7 +148,7 @@ test "the filter over histories against Gaussian conditioning on each history" [
 # feedback trial is scored by the Kalman evidence of the active memory.
 object Context : FinSet 2
 
-program coin(first_cue : Int, second_cue : Int, third_cue : Int, fed : Real[Fin 2]) : Trial -> Trial
+program coin(first_cue : Fin 2, second_cue : Fin 2, third_cue : Fin 2, fed : Real[Fin 2]) : Trial -> Trial
     let pi = [[0.9, 0.1], [0.2, 0.8]]
     let phi = [[0.8, 0.2], [0.3, 0.7]]
     let initial = [0.6, 0.4]
@@ -156,19 +156,19 @@ program coin(first_cue : Int, second_cue : Int, third_cue : Int, fed : Real[Fin 
     marginalize c1 : Context <- Categorical(probs=initial)
         let shown1 = phi[c1]
         observe first_cue <- Categorical(probs=shown1)
-        let after1 <- coin_step(real(c1), fed[0], 1.0, before)
+        let after1 <- coin_step(real(int(c1)), fed[0], 1.0, before)
         score first_feedback = after1.evidence
         let moved1 = pi[c1]
         marginalize c2 : Context <- Categorical(probs=moved1)
             let shown2 = phi[c2]
             observe second_cue <- Categorical(probs=shown2)
-            let after2 <- coin_step(real(c2), fed[1], 1.0, after1)
+            let after2 <- coin_step(real(int(c2)), fed[1], 1.0, after1)
             score second_feedback = after2.evidence - after1.evidence
             let moved2 = pi[c2]
             marginalize c3 : Context <- Categorical(probs=moved2)
                 let shown3 = phi[c3]
                 observe third_cue <- Categorical(probs=shown3)
-    return third_cue
+    return int(third_cue)
 
 define coin_weight() : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
@@ -222,12 +222,12 @@ The derivation of single-trial learning gives a further conditional readout. Ass
 # and the exposure cue 0. The responsibilities come from a program that
 # observes the feedback; each context's state moves by its responsibility
 # times its gain times its own error.
-program feedback(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 2], context : Int, y : Real) : Trial -> Trial
+program feedback(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 2], context : Fin 2, y : Real) : Trial -> Trial
     observe context <- Categorical(probs=predicted)
     let mean = means[context]
     let scale = scales[context]
     observe y <- Normal(loc=mean, scale=scale)
-    return context
+    return int(context)
 
 define responsibility(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 2], context : Int, y : Real) : Real !{} =
     let run <- answered(predicted, means, scales, context, y)
@@ -235,7 +235,7 @@ define responsibility(predicted : Real[Fin 2], means : Real[Fin 2], scales : Rea
 
 define answered(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 2], context : Int, y : Real) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        feedback(predicted, means, scales, context, y)
+        feedback(predicted, means, scales, from_int[Fin 2](context), y)
 
 # The responsibilities of the two contexts for the feedback: the program's
 # weight of each context, normalized.
@@ -337,7 +337,7 @@ define seated(state : Franchise, table : Int, dish : Int, override : Int) : Fran
 # Three customers, each choosing a table, a considered context and an
 # override from the laws that the earlier customers give, all summed out;
 # the sequence of three contexts, numbered 16 a + 4 b + c, is observed.
-program franchise(sequence : Int) : Trial -> Trial
+program franchise(sequence : Fin 64) : Trial -> Trial
     let override = [1.0 / 3.0, 2.0 / 3.0]
     let start <- franchise_start()
     let t1 <- tables(start)
@@ -345,26 +345,26 @@ program franchise(sequence : Int) : Trial -> Trial
     marginalize a : Table <- Categorical(probs=t1)
         marginalize da : Menu <- Categorical(probs=m1)
             marginalize oa : Flag <- Categorical(probs=override)
-                let one <- seated(start, a, da, oa)
+                let one <- seated(start, int(a), int(da), int(oa))
                 let t2 <- tables(one)
                 let m2 <- menu(one)
                 marginalize b : Table <- Categorical(probs=t2)
                     marginalize db : Menu <- Categorical(probs=m2)
                         marginalize ob : Flag <- Categorical(probs=override)
-                            let two <- seated(one, b, db, ob)
+                            let two <- seated(one, int(b), int(db), int(ob))
                             let t3 <- tables(two)
                             let m3 <- menu(two)
                             marginalize c : Table <- Categorical(probs=t3)
                                 marginalize dc : Menu <- Categorical(probs=m3)
                                     marginalize oc : Flag <- Categorical(probs=override)
-                                        let three <- seated(two, c, dc, oc)
+                                        let three <- seated(two, int(c), int(dc), int(oc))
                                         let outcome = for s : Fin 64. select(int(s) == three.sequence, 1.0, 0.0)
                                         observe sequence <- Categorical(probs=outcome)
-    return sequence
+    return int(sequence)
 
 define weigh_franchise(sequence : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        franchise(sequence)
+        franchise(from_int[Fin 64](sequence))
 
 define prior() : Real[Fin 64] !{} =
     traverse(for s : Fin 64. int(s), s -> at(s))
@@ -479,15 +479,15 @@ define edges() : Real[Fin 5] !{} =
 
 # The restricted readout: the winner by choice proportional to rate, and the
 # minimum recorded as the bin that holds it, or as past the deadline of 2.
-program respond(rates : Real[Fin 2], scale : Real, winner : Int, time : Real, upper : Real, status : Int) : Trial -> Trial
+program respond(rates : Real[Fin 2], scale : Real, winner : Fin 2, time : Real, upper : Real, status : Int) : Trial -> Trial
     let chances = rates / sum(rates)
     observe winner <- Categorical(probs=chances)
     observe time <- Weibull(scale=scale, concentration=2.0) [cens=status, cens_upper=upper]
-    return winner
+    return int(winner)
 
 define weighed(rates : Real[Fin 2], scale : Real, winner : Int, time : Real, upper : Real, status : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        respond(rates, scale, winner, time, upper, status)
+        respond(rates, scale, from_int[Fin 2](winner), time, upper, status)
 
 # Bin b < 4 is the interval (e_b, e_(b+1)]; bin 4 is the survivor mass past
 # the deadline.

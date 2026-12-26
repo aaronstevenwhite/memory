@@ -61,7 +61,7 @@ def test_displaced_members_agree(buffer: str, fields: dict[str, float]) -> None:
     report = check_declared_family(
         program.qiec,
         f"memory_mechanisms.rehearsal.{buffer}:Displaced",
-        {"capacity": 3, "admission": 0.39, "occupied": 3, **fields},
+        {"p": {"capacity": 3, "admission": 0.39, **fields}, "occupied": 3},
         static_arguments=(4,),
     )
     report.raise_for_failures()

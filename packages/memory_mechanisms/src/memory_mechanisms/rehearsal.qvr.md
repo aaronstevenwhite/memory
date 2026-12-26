@@ -7,7 +7,7 @@ In the model of [Atkinson and Shiffrin (1968)](https://doi.org/10.1016/S0079-742
 
 ## Entry and displacement
 
-`Buffer` is the signature of a buffer. Its family `Params` holds the parameters of a model, `capacity` gives $r$, `entry` gives the probability that an arriving item enters when a given number of places are occupied, and `displacement` gives, for an item that enters a full buffer, the law of the place it vacates. The places are counted from the oldest resident, and a law over $m$ places gives probability zero to the places at or past the occupancy. `displacement[m]` returns the vector of these probabilities. The two instances below each declare a distribution `Displaced[m]` over the indices of that vector. Its arguments are the fields of the buffer parameters and the occupancy. The caller takes $1 \leq \mathrm{occupied} \leq m$ and, for the ranked law, $0 < \delta < 1$.
+`Buffer` is the signature of a buffer. Its family `Params` holds the parameters of a model, `capacity` gives $r$, `entry` gives the probability that an arriving item enters when a given number of places are occupied, and `displacement` gives, for an item that enters a full buffer, the law of the place it vacates. The places are counted from the oldest resident, and a law over $m$ places gives probability zero to the places at or past the occupancy. `displacement[m]` returns the vector of these probabilities. The signature also requires a distribution `Displaced[m]` over the indices of that vector. It takes a value of `Params` and the occupancy. The caller takes $1 \leq \mathrm{occupied} \leq m$ and, for the ranked law, $0 < \delta < 1$.
 
 The module gives the two displacement rules of Atkinson and Shiffrin's chapter. Below capacity, every arriving item enters, and at capacity an item enters with probability $\alpha$, which is 1 when every item is admitted. `Uniform` displaces each of the $r$ residents with probability $1/r$. `Ranked` displaces the resident of rank $k$ from the oldest with probability
 
@@ -32,6 +32,8 @@ export signature Buffer
     define capacity(p : Params) : Int !{}
     define entry(p : Params, occupied : Int) : Real !{}
     define displacement[m : Nat](p : Params, occupied : Int) : Real[Fin m] !{}
+    distribution Displaced[m : Nat](p : Params, occupied : Int) [support=nonnegative_integer] : Int
+        define sample() : Int !{random}
 
 define probability[m : Nat](law : Real[Fin m], place : Int) : Real !{} =
     return sum(for q : Fin m. select(int(q) == place, law[q], 0.0))
@@ -40,13 +42,8 @@ define draw[m : Nat](law : Real[Fin m]) : Int !{random} =
     let rank <- perform random.sample[Int](site("place"), Categorical(probs=law))
     return rank
 
-signature UniformLaw
-    include Buffer
-    distribution Displaced[m : Nat](capacity : Int, admission : Real, occupied : Int) [support=nonnegative_integer] : Int
-        define sample() : Int !{random}
-
 #! Each resident is displaced with probability 1/r.
-export module Uniform : UniformLaw
+export module Uniform : Buffer
     export family Params : Type = {capacity : Int, admission : Real}
     export define capacity(p : Params) : Int !{} =
         return p.capacity
@@ -55,23 +52,18 @@ export module Uniform : UniformLaw
     export define displacement[m : Nat](p : Params, occupied : Int) : Real[Fin m] !{} =
         return for q : Fin m. select(int(q) < occupied, 1.0 / real(max(occupied, 1)), 0.0)
     #! The law of the place vacated when an item enters the full buffer.
-    export distribution Displaced[m : Nat](capacity : Int, admission : Real, occupied : Int) [support=nonnegative_integer] : Int
+    export distribution Displaced[m : Nat](p : Params, occupied : Int) [support=nonnegative_integer] : Int
         define log_density(y : Int) : Real !{} =
-            let law <- displacement[m]({capacity = capacity, admission = admission}, occupied)
-            let p <- probability[m](law, y)
-            return log(p)
+            let law <- displacement[m](p, occupied)
+            let mass_y <- probability[m](law, y)
+            return log(mass_y)
         define sample() : Int !{random} =
-            let law <- displacement[m]({capacity = capacity, admission = admission}, occupied)
+            let law <- displacement[m](p, occupied)
             draw[m](law)
-
-signature RankedLaw
-    include Buffer
-    distribution Displaced[m : Nat](capacity : Int, admission : Real, delta : Real, occupied : Int) [support=nonnegative_integer] : Int
-        define sample() : Int !{random}
 
 #! The resident of rank k from the oldest is displaced with probability
 #! delta (1 - delta)^(k - 1) / [1 - (1 - delta)^r].
-export module Ranked : RankedLaw
+export module Ranked : Buffer
     export family Params : Type = {capacity : Int, admission : Real, delta : Real}
     export define capacity(p : Params) : Int !{} =
         return p.capacity
@@ -81,13 +73,13 @@ export module Ranked : RankedLaw
         let total = 1.0 - exp(real(occupied) * log(1.0 - p.delta))
         return for q : Fin m. select(int(q) < occupied, p.delta * exp(real(int(q)) * log(1.0 - p.delta)) / total, 0.0)
     #! The law of the place vacated when an item enters the full buffer.
-    export distribution Displaced[m : Nat](capacity : Int, admission : Real, delta : Real, occupied : Int) [support=nonnegative_integer] : Int
+    export distribution Displaced[m : Nat](p : Params, occupied : Int) [support=nonnegative_integer] : Int
         define log_density(y : Int) : Real !{} =
-            let law <- displacement[m]({capacity = capacity, admission = admission, delta = delta}, occupied)
-            let p <- probability[m](law, y)
-            return log(p)
+            let law <- displacement[m](p, occupied)
+            let mass_y <- probability[m](law, y)
+            return log(mass_y)
         define sample() : Int !{random} =
-            let law <- displacement[m]({capacity = capacity, admission = admission, delta = delta}, occupied)
+            let law <- displacement[m](p, occupied)
             draw[m](law)
 
 #! The fate of one resident on one arrival.
@@ -95,8 +87,7 @@ export module Residence(B : Buffer)
     export define evicted[m : Nat](p : B.Params, place : Int, occupied : Int) : Real !{} =
         let limit <- B.capacity(p)
         let enters <- B.entry(p, occupied)
-        let law <- B.displacement[m](p, occupied)
-        let chosen <- probability[m](law, place)
+        let chosen = exp(weight_value(log_prob(B.Displaced[m](p=p, occupied=occupied), place)))
         return select(occupied >= limit, enters * chosen, 0.0)
 
     export define survives[m : Nat](p : B.Params, place : Int, occupied : Int) : Real !{} =
@@ -114,11 +105,11 @@ The next test checks the rank-weighted rule of Experiment 4 at $r = 3$ and $\del
 object Trial : FinSet 1
 
 program displaced(place : Int) : Trial -> Trial
-    observe place <- Ranked.Displaced[3](capacity=3, admission=1.0, delta=0.38, occupied=3)
+    observe place <- Ranked.Displaced[3](p={capacity = 3, admission = 1.0, delta = 0.38}, occupied=3)
     return place
 
 program uniform(place : Int) : Trial -> Trial
-    observe place <- Uniform.Displaced[4](capacity=3, admission=0.39, occupied=3)
+    observe place <- Uniform.Displaced[4](p={capacity = 3, admission = 0.39}, occupied=3)
     return place
 
 define weighed(place : Int, ranked : Bool) : Int * LogWeight !{} =
