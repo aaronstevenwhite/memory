@@ -1,0 +1,33 @@
+[release]
+repository = "aaronstevenwhite/human-memory"
+branch = "main"
+publisher = "did:plc:34mbm5v3umztwvvgnttvcz6e"
+index = "did:plc:34mbm5v3umztwvvgnttvcz6e"
+handle = "aaronstevenwhite.io"
+version = "0.1.0"
+workspace = "human_memory"
+exact_members = false
+display_name = "Human Memory"
+description = "QVR packages for models of human memory, and for running them in experimental tasks."
+
+[source]
+packages = ["examples/memory_examples", "packages/interaction/checks/fixtures"]
+
+[bootstrap.clocks]
+repository = "quivers-dev/timeseries"
+commit = "3d90b1a9a632b990a651190f8035e78d15e7606d"
+path = "packages/clocks"
+
+[bootstrap.observation]
+repository = "quivers-dev/timeseries"
+commit = "3d90b1a9a632b990a651190f8035e78d15e7606d"
+path = "packages/observation"
+
+[bootstrap.chronometry]
+repository = "quivers-dev/timeseries"
+commit = "3d90b1a9a632b990a651190f8035e78d15e7606d"
+path = "packages/chronometry"
+
+[checks]
+workflow = "check.yml"
+systems = ["ubuntu-latest"]
