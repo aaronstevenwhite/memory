@@ -15,17 +15,17 @@ packages = ["examples/memory_examples", "packages/interaction/checks/fixtures"]
 
 [bootstrap.clocks]
 repository = "quivers-dev/timeseries"
-commit = "5f9ed829022fd82b0d22e6fe1e103c6ddab4f849"
+commit = "84356707da9f8d49399cd6013c1bc8417b6bc722"
 path = "packages/clocks"
 
 [bootstrap.observation]
 repository = "quivers-dev/timeseries"
-commit = "5f9ed829022fd82b0d22e6fe1e103c6ddab4f849"
+commit = "84356707da9f8d49399cd6013c1bc8417b6bc722"
 path = "packages/observation"
 
 [bootstrap.chronometry]
 repository = "quivers-dev/timeseries"
-commit = "5f9ed829022fd82b0d22e6fe1e103c6ddab4f849"
+commit = "84356707da9f8d49399cd6013c1bc8417b6bc722"
 path = "packages/chronometry"
 
 [checks]

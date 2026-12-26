@@ -139,37 +139,42 @@ The remaining tests concern the obligation of a session. Three sessions share on
 
 ```qvr
 object Trial : FinSet 1
+object Position : Int
 object Gate : FinSet 2
 object Speed : FinSet 2
 
 # The first stage is quick (1) with weight 1 and slow (0) with weight 3.
 # Success (1) then has weight 1 against a failure (0) weight of 1 after a
 # quick stage and of 3 after a slow one.
-program sequential(succeeded : Int) : Trial -> Trial
+program sequential(succeeded : Fin 2) : Trial -> Position
+    let succeeded_position = int(succeeded)
     let first = [3.0, 1.0]
-    marginalize quick : Speed <- Categorical(probs=first)
-        let second = select(quick == 1, [1.0, 1.0], [3.0, 1.0])
-        observe succeeded <- Categorical(probs=second)
-    return succeeded
+    marginalize quick : Speed <- Categorical(probs=normalize(first))
+        let quick_position = int(quick)
+        let second = select(quick_position == 1, [1.0, 1.0], [3.0, 1.0])
+        observe succeeded <- Categorical(probs=normalize(second))
+    return succeeded_position
 
 # An interruption with probability q yields outcome 0, and otherwise the
 # fallback law over outcomes 1 and 2, with weights 1 and 2.
-program interrupted(q : Real, outcome : Int) : Trial -> Trial
+program interrupted(q : Real, outcome : Fin 3) : Trial -> Position
+    let outcome_position = int(outcome)
     let gate = [1.0 - q, q]
-    let fallback = [0.0, 1.0, 2.0]
+    let fallback = normalize([0.0, 1.0, 2.0])
     let interruption = [1.0, 0.0, 0.0]
     marginalize stopped : Gate <- Categorical(probs=gate)
-        let law = select(stopped == 1, interruption, fallback)
+        let stopped_position = int(stopped)
+        let law = select(stopped_position == 1, interruption, fallback)
         observe outcome <- Categorical(probs=law)
-    return outcome
+    return outcome_position
 
 define weigh_sequential(succeeded : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        sequential(succeeded)
+        sequential(from_int[Fin 2](succeeded))
 
 define weigh_interrupted(q : Real, outcome : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
-        interrupted(q, outcome)
+        interrupted(q, from_int[Fin 3](outcome))
 
 define sequential_success() : Real !{} =
     let run <- weigh_sequential(1)
