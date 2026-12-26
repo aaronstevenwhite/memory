@@ -69,16 +69,16 @@ module Compensated : Cascade
 define kernel(module C : Cascade, potentiate : Bool) : Real[Fin 8, Fin 8] !{} =
     let q <- C.switching()
     let p <- C.deepening(potentiate)
-    let switches = for from : Fin 8. (from >= 4) != potentiate
-    let level = for from : Fin 8. select(from >= 4, from - 4, from)
+    let switches = for from : Fin 8. (int(from) >= 4) != potentiate
+    let level = for from : Fin 8. select(int(from) >= 4, int(from) - 4, int(from))
     let chance = for from : Fin 8. select(switches[from], q[level[from]], p[level[from]])
-    let landing = for from : Fin 8. select(switches[from], select(potentiate, 4, 0), from + 1)
-    return for to : Fin 8, from : Fin 8. select(to == landing[from], chance[from], 0.0) + select(to == from, 1.0 - chance[from], 0.0)
+    let landing = for from : Fin 8. select(switches[from], select(potentiate, 4, 0), int(from) + 1)
+    return for to : Fin 8, from : Fin 8. select(int(to) == landing[from], chance[from], 0.0) + select(to == from, 1.0 - chance[from], 0.0)
 
 # Each weak level holds f- / 4 and each strong level f+ / 4 at equilibrium.
 define equilibrium(module C : Cascade) : Real[Fin 8] !{} =
     let f <- C.rates()
-    return for s : Fin 8. select(s >= 4, f[0], f[1]) / 4.0
+    return for s : Fin 8. select(int(s) >= 4, f[0], f[1]) / 4.0
 
 define mixed(module C : Cascade) : Real[Fin 8, Fin 8] !{} =
     let f <- C.rates()
@@ -94,10 +94,10 @@ object Attempt : {p, m}
 relation cascade [algebra=markov]
     input Attempt
     state at[k : 0..8]
-    for k in 0..8
+    for k : 0..8
         initial at[k] [weight=start[k]]
         final at[k] [weight=readout[k]]
-    for a in Attempt, j in 0..8, k in 0..8
+    for a : Attempt, j : 0..8, k : 0..8
         arc at[k] -> at[j] [labels=(a), weight=move[a, j, k]]
 
 define cascade_weights(module C : Cascade, readout : Real[Fin 8]) : cascade.Weights !{} =
@@ -111,7 +111,7 @@ define cascade_weights(module C : Cascade, readout : Real[Fin 8]) : cascade.Weig
 # the word with the readout of s.
 define occupied(module C : Cascade, s : Int) : Real !{} =
     let lim <- S.limits()
-    let w <- cascade_weights(C, for k : Fin 8. select(k == s, 1.0, 0.0))
+    let w <- cascade_weights(C, for k : Fin 8. select(int(k) == s, 1.0, 0.0))
     cascade.weight(cascade.tape0("pmpmmp"), w, lim)
 
 # Poisson attempts of mean count 3 after storage, as the mixture over at most
@@ -121,14 +121,14 @@ define clocked(module C : Cascade) : Real[Fin 8] !{} =
     let p <- mixed(C)
     let start <- equilibrium(C)
     let stored = matmul(up, start)
-    let later <- scan(for k : Fin 30. k, stored, f -> k -> matmul(p, f))
-    let counts = for k : Fin 31. real(k)
+    let later <- scan(for k : Fin 30. int(k), stored, f -> k -> matmul(p, f))
+    let counts = for k : Fin 31. real(int(k))
     let poisson = exp(counts * log(3.0) - 3.0 - lgamma(counts + 1.0))
-    let paths = for k : Fin 31, s : Fin 8. select(k == 0, stored[s], later[max(k - 1, 0), s])
+    let paths = for k : Fin 31, s : Fin 8. select(k == 0, stored[s], later[max(int(k) - 1, 0), s])
     return matmul(poisson, paths)
 
 define strong(f : Real[Fin 8]) : Real !{} =
-    return sum(for s : Fin 8. select(s >= 4, f[s], 0.0))
+    return sum(for s : Fin 8. select(int(s) >= 4, f[s], 0.0))
 
 define balanced(module C : Cascade, s : Int) : Real !{} =
     let p <- mixed(C)
@@ -146,22 +146,22 @@ define flow(module C : Cascade, occupancy : Real[Fin 8]) : Real[Fin 8] !{} =
     let up <- C.deepening(true)
     let down <- C.deepening(false)
     let from_weak = sum(for j : Fin 4. q[j] * occupancy[j])
-    let from_strong = sum(for j : Fin 4. q[j] * occupancy[j + 4])
-    let strong = for s : Fin 8. s >= 4
-    let level = for s : Fin 8. select(s >= 4, s - 4, s)
+    let from_strong = sum(for j : Fin 4. q[j] * occupancy[int(j) + 4])
+    let strong = for s : Fin 8. int(s) >= 4
+    let level = for s : Fin 8. select(int(s) >= 4, int(s) - 4, int(s))
     let own = for s : Fin 8. select(strong[s], f[0], f[1])
     let other = for s : Fin 8. select(strong[s], f[1], f[0])
     let deepen = for s : Fin 8. select(strong[s], up[level[s]], down[level[s]])
     let above = for s : Fin 8. select(strong[s], up[max(level[s] - 1, 0)], down[max(level[s] - 1, 0)])
     let switched_in = for s : Fin 8. select(strong[s], from_weak, from_strong)
-    let entering = for s : Fin 8. select(level[s] == 0, own[s] * switched_in[s], own[s] * above[s] * occupancy[max(s - 1, 0)])
+    let entering = for s : Fin 8. select(level[s] == 0, own[s] * switched_in[s], own[s] * above[s] * occupancy[max(int(s) - 1, 0)])
     let leaving = for s : Fin 8. select(level[s] == 3, other[s] * q[level[s]], own[s] * deepen[s] + other[s] * q[level[s]]) * occupancy[s]
     return entering - leaving
 
 # The generator applied to the occupancy that is concentrated on state s.
 define generator_gap(module C : Cascade, s : Int) : Real !{} =
     let p <- mixed(C)
-    let point = for k : Fin 8. select(k == s, 1.0, 0.0)
+    let point = for k : Fin 8. select(int(k) == s, 1.0, 0.0)
     let identity = for i : Fin 8, j : Fin 8. select(i == j, 1.0, 0.0)
     let rates <- flow(C, point)
     return max(abs(matmul(p - identity, point) - rates))
@@ -175,7 +175,7 @@ property "the weighted branches keep the equilibrium of each cascade" [numbers=f
     expect balanced(Compensated, s) == 0.0 within 1e-12
 
 define occupancies(module C : Cascade) : Real[Fin 8] !{} =
-    traverse(for s : Fin 8. s, s -> occupied(C, s))
+    traverse(for s : Fin 8. int(s), s -> occupied(C, s))
 
 test "storage by the jumps of Eqs. 7 to 12, applied again at each later attempt as an extension of Fusi et al." [numbers=float64] =
     expect occupancies(Uncompensated) == [0.0, 0.294921875, 0.039459228515625, 0.092376708984375, 0.4033203125, 0.005859375, 0.062713623046875, 0.101348876953125] within 1e-12

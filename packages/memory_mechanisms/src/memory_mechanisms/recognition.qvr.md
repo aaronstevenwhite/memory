@@ -417,7 +417,7 @@ define dual_rise(item : Item, question : Question, shift : Real, wide : Bool) : 
 
 define zroc(recollection : Real, separation : Real) : Real[Fin 2] !{} =
     let p : Strengths = {recollection = recollection, separation = separation}
-    let criteria = for i : Fin 9. -ndtri(0.1 * real(i + 1))
+    let criteria = for i : Fin 9. -ndtri(0.1 * real(int(i) + 1))
     DualRoc.zline[9](p, {item = Named, question = OldNew}, {item = Lure, question = OldNew}, criteria)
 
 define dual_points(index : Int) : Real[Fin 2] !{} =

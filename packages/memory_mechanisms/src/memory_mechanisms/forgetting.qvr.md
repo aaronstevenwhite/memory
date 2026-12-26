@@ -290,7 +290,7 @@ define flowed(t : Real) : Real[Fin 2] !{} =
     let p <- chain()
     let a : Real[Fin 2, Fin 2] = [[-p.a1, 0.0], [p.mu2, -p.a2]]
     let f <- O.linear_field[2](a, [0.0, 0.0])
-    let ts = for k : Fin 201. t * real(k) / 200.0
+    let ts = for k : Fin 201. t * real(int(k)) / 200.0
     let path <- O.rk4[2, 201](f, [p.mu1, 0.0], ts)
     return path[200]
 

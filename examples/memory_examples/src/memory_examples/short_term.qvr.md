@@ -47,54 +47,54 @@ relation pairs [algebra=markov]
     input Event
     output Mark
     state pre[x : Cue, y : Cue], post[x : Cue, y : Cue]
-    for x in Cue, y in Cue when x != y
+    for x : Cue, y : Cue when x != y
         initial pre[x, y] [weight=start]
         final post[x, y] [weight=1.0]
-    for x in Cue, y in Cue when x != y && (x == T || y == T)
+    for x : Cue, y : Cue when x != y && (x == T || y == T)
         arc pre[x, y] -> post[x, y] [labels=(study, admitted), weight=1.0]
-    for x in Cue, y in Cue when x != y && x != T && y != T
+    for x : Cue, y : Cue when x != y && x != T && y != T
         arc pre[x, y] -> post[x, y] [labels=(study, absent), weight=skip]
         arc pre[x, y] -> post[y, T] [labels=(study, admitted), weight=enter0]
         arc pre[x, y] -> post[x, T] [labels=(study, admitted), weight=enter1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && (z == x || z == y) && (x == T || y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && (z == x || z == y) && (x == T || y == T)
         arc post[x, y] -> post[x, y] [labels=(trial, held), weight=hit]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && (z == x || z == y) && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && (z == x || z == y) && x != T && y != T
         arc post[x, y] -> post[x, y] [labels=(trial, out), weight=hit]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (x == T || y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (x == T || y == T)
         arc post[x, y] -> post[x, y] [labels=(trial, held), weight=miss]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[x, y] [labels=(trial, out), weight=miss]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x == T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x == T
         arc post[x, y] -> post[y, z] [labels=(trial, evicted), weight=miss0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (y == T)
         arc post[x, y] -> post[y, z] [labels=(trial, held), weight=miss0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[y, z] [labels=(trial, out), weight=miss0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && y == T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && y == T
         arc post[x, y] -> post[x, z] [labels=(trial, evicted), weight=miss1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (x == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (x == T)
         arc post[x, y] -> post[x, z] [labels=(trial, held), weight=miss1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[x, z] [labels=(trial, out), weight=miss1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && (z == x || z == y) && (x == T || y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && (z == x || z == y) && (x == T || y == T)
         arc post[x, y] -> post[x, y] [labels=(z, held), weight=1.0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && (z == x || z == y) && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && (z == x || z == y) && x != T && y != T
         arc post[x, y] -> post[x, y] [labels=(z, out), weight=1.0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (x == T || y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (x == T || y == T)
         arc post[x, y] -> post[x, y] [labels=(z, held), weight=stay]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[x, y] [labels=(z, out), weight=stay]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x == T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x == T
         arc post[x, y] -> post[y, z] [labels=(z, evicted), weight=enter0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (y == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (y == T)
         arc post[x, y] -> post[y, z] [labels=(z, held), weight=enter0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[y, z] [labels=(z, out), weight=enter0]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && y == T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && y == T
         arc post[x, y] -> post[x, z] [labels=(z, evicted), weight=enter1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && (x == T)
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && (x == T)
         arc post[x, y] -> post[x, z] [labels=(z, held), weight=enter1]
-    for x in Cue, y in Cue, z in Cue when x != y && z != T && z != x && z != y && x != T && y != T
+    for x : Cue, y : Cue, z : Cue when x != y && z != T && z != x && z != y && x != T && y != T
         arc post[x, y] -> post[x, z] [labels=(z, out), weight=enter1]
 
 # A buffer of three places, oldest first, over the tested cue T and the
@@ -112,7 +112,7 @@ module ThreePlaces(C : OtherCues)
         input Repeat
         output Mark
         state before_none[x : C.Other, y : C.Other, w : C.Other], before_first[y : C.Other, w : C.Other], before_second[x : C.Other, w : C.Other], before_third[x : C.Other, y : C.Other], none[x : C.Other, y : C.Other, w : C.Other], first[y : C.Other, w : C.Other], second[x : C.Other, w : C.Other], third[x : C.Other, y : C.Other]
-        for x in C.Other, y in C.Other, w in C.Other when x != y && x != w && y != w
+        for x : C.Other, y : C.Other, w : C.Other when x != y && x != w && y != w
             initial before_none[x, y, w] [weight=start]
             final none[x, y, w] [weight=1.0]
             arc before_none[x, y, w] -> none[x, y, w] [labels=(study, absent), weight=skip]
@@ -124,7 +124,7 @@ module ThreePlaces(C : OtherCues)
             arc none[x, y, w] -> third[x, w] [labels=(restudy, admitted), weight=enter1]
             arc none[x, y, w] -> third[x, y] [labels=(restudy, admitted), weight=enter2]
             arc none[x, y, w] -> none[x, y, w] [labels=(known, absent), weight=1.0]
-        for y in C.Other, w in C.Other when y != w
+        for y : C.Other, w : C.Other when y != w
             initial before_first[y, w] [weight=start]
             initial before_second[y, w] [weight=start]
             initial before_third[y, w] [weight=start]
@@ -140,18 +140,18 @@ module ThreePlaces(C : OtherCues)
             arc first[y, w] -> first[y, w] [labels=(known, admitted), weight=1.0]
             arc second[y, w] -> second[y, w] [labels=(known, admitted), weight=1.0]
             arc third[y, w] -> third[y, w] [labels=(known, admitted), weight=1.0]
-        for x in C.Other, y in C.Other, w in C.Other, z in C.Other when x != y && x != w && y != w && (z == x || z == y || z == w)
+        for x : C.Other, y : C.Other, w : C.Other, z : C.Other when x != y && x != w && y != w && (z == x || z == y || z == w)
             arc none[x, y, w] -> none[x, y, w] [labels=(trial, out), weight=hit]
-        for x in C.Other, y in C.Other, w in C.Other, z in C.Other when x != y && x != w && y != w && z != x && z != y && z != w
+        for x : C.Other, y : C.Other, w : C.Other, z : C.Other when x != y && x != w && y != w && z != x && z != y && z != w
             arc none[x, y, w] -> none[x, y, w] [labels=(trial, out), weight=miss]
             arc none[x, y, w] -> none[y, w, z] [labels=(trial, out), weight=miss0]
             arc none[x, y, w] -> none[x, w, z] [labels=(trial, out), weight=miss1]
             arc none[x, y, w] -> none[x, y, z] [labels=(trial, out), weight=miss2]
-        for y in C.Other, w in C.Other, z in C.Other when y != w && (z == y || z == w)
+        for y : C.Other, w : C.Other, z : C.Other when y != w && (z == y || z == w)
             arc first[y, w] -> first[y, w] [labels=(trial, held), weight=hit]
             arc second[y, w] -> second[y, w] [labels=(trial, held), weight=hit]
             arc third[y, w] -> third[y, w] [labels=(trial, held), weight=hit]
-        for y in C.Other, w in C.Other, z in C.Other when y != w && z != y && z != w
+        for y : C.Other, w : C.Other, z : C.Other when y != w && z != y && z != w
             arc first[y, w] -> first[y, w] [labels=(trial, held), weight=miss]
             arc second[y, w] -> second[y, w] [labels=(trial, held), weight=miss]
             arc third[y, w] -> third[y, w] [labels=(trial, held), weight=miss]
@@ -255,7 +255,7 @@ module Mixture : LagCurve
         let rates <- residence(e)
         let eta = rates[0]
         let h = rates[1]
-        let fates = for k : Fin 10. select(k == 0, 1.0 - eta, select(k <= lag, eta * exp(real(k - 1) * log(1.0 - h)) * h, select(k == lag + 1, eta * exp(real(lag) * log(1.0 - h)), 0.0)))
+        let fates = for k : Fin 10. select(k == 0, 1.0 - eta, select(int(k) <= lag, eta * exp(real(int(k) - 1) * log(1.0 - h)) * h, select(int(k) == lag + 1, eta * exp(real(lag) * log(1.0 - h)), 0.0)))
         accuracy_under(p, fates, lag)
     define residence(e : Uniform) : Real[Fin 2] !{} =
         let p <- design(e)
@@ -335,7 +335,7 @@ define events(lag : Int) : D.List[String] !{} =
 # The strength in LTS after a history: an affine update per trial, adding
 # theta while resident and multiplying by tau after the evicting trial.
 define strength(p : Design, start : Real, target : Fate, lag : Int) : Real !{} =
-    let trials = for t : Fin 8. t
+    let trials = for t : Fin 8. int(t)
     fold(trials, start, u -> t -> step(p, u, target, lag, t))
 
 # Trial t of a fate: the target is out of the buffer after its eviction
@@ -692,7 +692,7 @@ define noisy_mass(kappa : Real, motor : Real, bin : Int) : Real !{} =
 # kappa I1(kappa) / I0(kappa) is J, by Newton steps from a starting point
 # above the root.
 define concentration(information : Real) : Real !{} =
-    let steps = for t : Fin 60. t
+    let steps = for t : Fin 60. int(t)
     let start = max(information, sqrt(2.0 * information))
     if information == 0.0 then
         return 0.0
@@ -734,7 +734,7 @@ record Slots {stored : Real, concentration : Real}
 module SlotsOnly : ReportLaw
     export family Params : Type = Slots
     export define mass(p : Slots, items : Int, bin : Int) : Real !{} =
-        let stored <- traverse(for b : Fin 8. b, b -> von_mises_mass(p.concentration, b))
+        let stored <- traverse(for b : Fin 8. int(b), b -> von_mises_mass(p.concentration, b))
         let guess <- uniform()
         component_mass(p.stored, stored, guess, bin)
 
@@ -770,7 +770,7 @@ record Chunks {capacity : Int, unit : Real, motor : Real}
 
 define chunk_law(p : Chunks, chunks : Real) : Real[Fin 8] !{} =
     let k <- concentration(chunks * p.unit)
-    traverse(for b : Fin 8. b, b -> noisy_mass(k, p.motor, b))
+    traverse(for b : Fin 8. int(b), b -> noisy_mass(k, p.motor, b))
 
 module SlotsAveraging : ReportLaw
     export family Params : Type = Chunks
@@ -841,7 +841,7 @@ define panel(bin : Int, low : Real, high : Real) : Real !{} =
 # gamma probability below 5e-14.
 define variable_mass(bin : Int) : Real !{} =
     let edges = [0.0, 2.0, 4.0, 8.0, 16.0, 40.0]
-    let parts <- traverse(for i : Fin 5. i, i -> panel(bin, edges[i], edges[i + 1]))
+    let parts <- traverse(for i : Fin 5. int(i), i -> panel(bin, edges[i], edges[i + 1]))
     return sum(parts)
 
 define probability_below(j : Real) : Real !{} =
@@ -863,14 +863,14 @@ program cell_report(cells : Real[Fin 10], laws : Real[Fin 10, Fin 8], bin : Int)
     return bin
 
 define cell_mass(bin : Int) : Real !{} =
-    let cells <- traverse(for c : Fin 10. c, c -> cell_probability(c))
-    let laws <- traverse(for c : Fin 10. c, c -> cell_law(c))
+    let cells <- traverse(for c : Fin 10. int(c), c -> cell_probability(c))
+    let laws <- traverse(for c : Fin 10. int(c), c -> cell_law(c))
     let run <- cell_weighed(cells, laws, bin)
     let kept <- probability_below(20.0)
     return kept * exp(weight_value(run[1]))
 
 define cell_law(c : Int) : Real[Fin 8] !{} =
-    traverse(for b : Fin 8. b, b -> precise_mass(2.0 * real(c) + 1.0, b))
+    traverse(for b : Fin 8. int(b), b -> precise_mass(2.0 * real(c) + 1.0, b))
 
 define cell_weighed(cells : Real[Fin 10], laws : Real[Fin 10, Fin 8], bin : Int) : Int * LogWeight !{} =
     handle score with Weights.weigh[Int] in
@@ -880,7 +880,7 @@ define cell_weighed(cells : Real[Fin 10], laws : Real[Fin 10, Fin 8], bin : Int)
 # oscillation of the bin mass over the cell, plus the dropped tail. The bin
 # masses of bins 0 and 3 are monotone in the precision.
 define cell_bound(bin : Int) : Real !{} =
-    let swings <- traverse(for c : Fin 10. c, c -> cell_swing(bin, c))
+    let swings <- traverse(for c : Fin 10. int(c), c -> cell_swing(bin, c))
     let below <- probability_below(20.0)
     return sum(swings) + 1.0 - below
 

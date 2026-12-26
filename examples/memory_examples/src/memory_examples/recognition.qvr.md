@@ -79,8 +79,8 @@ property "drawing recollection and familiarity gives the audit's confidence law"
 
 # Acceptance at a boundary under inclusion minus acceptance under exclusion.
 define recovered(boundary : Int) : Real !{} =
-    let masses <- traverse(for k : Fin 6. k, k -> inclusion_minus_exclusion(k))
-    return sum(for k : Fin 6. select(k >= boundary, masses[k], 0.0))
+    let masses <- traverse(for k : Fin 6. int(k), k -> inclusion_minus_exclusion(k))
+    return sum(for k : Fin 6. select(int(k) >= boundary, masses[k], 0.0))
 
 define inclusion_minus_exclusion(category : Int) : Real !{} =
     let included <- drawn_mass(Rec.Named, Rec.WhichList, category)
@@ -94,7 +94,7 @@ property "inclusion minus exclusion recovers recollection at every interior boun
 # points of the model at the criteria that give false-alarm rates .1 to .9.
 define zroc(recollection : Real, separation : Real) : Real[Fin 2] !{} =
     let p : Rec.Strengths = {recollection = recollection, separation = separation}
-    let cuts = for i : Fin 9. -ndtri(0.1 * real(i + 1))
+    let cuts = for i : Fin 9. -ndtri(0.1 * real(int(i) + 1))
     DualRoc.zline[9](p, {item = Rec.Named, question = Rec.OldNew}, {item = Rec.Lure, question = Rec.OldNew}, cuts)
 
 define intercept(recollection : Real, separation : Real) : Real !{} =

@@ -79,7 +79,7 @@ define independent(study : Study, interval : Int) : Real !{} =
     curve(Independent, p, interval)
 
 define printed_curve(study : Study) : Real[Fin 7] !{} =
-    traverse(for i : Fin 7. i, i -> printed(study, i))
+    traverse(for i : Fin 7. int(i), i -> printed(study, i))
 
 # A linear two-store system at the MCM parameters of a study's column: its readout over the
 # retention intervals, and after a lesion of store 1.
@@ -115,7 +115,7 @@ define flowed(study : Study, interval : Int) : Real[Fin 2] !{} =
     let a : Real[Fin 2, Fin 2] = [[-p.a1, 0.0], [p.mu2, -p.a2]]
     let f <- O.linear_field[2](a, [0.0, 0.0])
     let t <- elapsed(interval)
-    let ts = for k : Fin 301. t * real(k) / 300.0
+    let ts = for k : Fin 301. t * real(int(k)) / 300.0
     let path <- O.rk4[2, 301](f, [p.mu1, 0.0], ts)
     return path[300]
 
@@ -273,7 +273,7 @@ record Simple {c : Real, threshold : Real, slope : Real}
 record Probe {first : Real, spacing : Real}
 
 define ages(probe : Probe, attempt : Int) : Real[Fin 4] !{} =
-    return for i : Fin 4. probe.first + probe.spacing * real(attempt) - real(i + 1)
+    return for i : Fin 4. probe.first + probe.spacing * real(attempt) - real(int(i) + 1)
 
 define free_recall() : Probe !{} =
     return {first = 8.0, spacing = 0.0}
@@ -321,7 +321,7 @@ module Recall(M : Confusion) : RecallSummary
         traverse(d, x -> C.threshold_probability(x, p.threshold, 1.0 / p.slope))
     export define free(p : Simple, item : Int) : Real !{} =
         let probe <- free_recall()
-        let rows <- traverse(for a : Fin 4. a, a -> retrieval(p, probe, a))
+        let rows <- traverse(for a : Fin 4. int(a), a -> retrieval(p, probe, a))
         return min(1.0, sum(for a : Fin 4. rows[a, item]))
     export define serial(p : Simple, item : Int) : Real !{} =
         let probe <- serial_recall()

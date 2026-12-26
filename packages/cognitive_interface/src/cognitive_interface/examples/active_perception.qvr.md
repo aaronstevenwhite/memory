@@ -402,7 +402,7 @@ define density(t : Real) : Real !{} =
 # on cells of width 1/2 over [0, 3]. The density is constant on each cell,
 # so the rule is exact for both.
 define moments() : Real[Fin 2] !{} =
-    let mids = for j : Fin 6. 0.25 + 0.5 * real(j)
+    let mids = for j : Fin 6. 0.25 + 0.5 * real(int(j))
     let values <- traverse(mids, t -> density(t))
     return [0.5 * sum(values), 0.5 * sum(mids * values)]
 

@@ -55,7 +55,7 @@ define dynamics() : Real[Fin 2, Fin 2] !{} =
 # The context of a trial is held as a real number, since the parameters of a
 # declared distribution are real tensors.
 define loading(c : Real) : Real[Fin 1, Fin 2] !{} =
-    return for i : Fin 1, j : Fin 2. select(real(j) == c, 1.0, 0.0)
+    return for i : Fin 1, j : Fin 2. select(real(int(j)) == c, 1.0, 0.0)
 
 define coin_step(c : Real, y : Real, w : Real, s : Belief) : Belief !{} =
     let f <- dynamics()
@@ -69,7 +69,7 @@ define start() : Belief !{} =
 
 define filtered_history[m : Nat](contexts : Real[Fin m], ys : Real[Fin m], weights : Real[Fin m]) : Belief !{} =
     let first <- start()
-    fold(for t : Fin m. t, first, s -> t -> coin_step(contexts[t], ys[t], weights[t], s))
+    fold(for t : Fin m. int(t), first, s -> t -> coin_step(contexts[t], ys[t], weights[t], s))
 
 # The law of the feedback on the two feedback trials given the contexts that
 # produced them.
@@ -115,9 +115,9 @@ define command() : Real !{} =
     let h <- histories()
     let joint <- cue_joint()
     let contexts <- fed_contexts()
-    let likelihoods <- traverse(for k : Fin 8. k, k -> Feedback.log_density(contexts[k], [0.25, 0.3]))
+    let likelihoods <- traverse(for k : Fin 8. int(k), k -> Feedback.log_density(contexts[k], [0.25, 0.3]))
     let weights = joint * exp(likelihoods)
-    let commands <- traverse(for k : Fin 8. k, k -> history_command(h[k]))
+    let commands <- traverse(for k : Fin 8. int(k), k -> history_command(h[k]))
     return sum(weights * commands) / sum(weights)
 
 define history_command(contexts : Int[Fin 3]) : Real !{} =
@@ -128,7 +128,7 @@ define history_command(contexts : Int[Fin 3]) : Real !{} =
 define varying(k : Int) : Real !{} =
     let contexts <- fed_contexts()
     let f <- dynamics()
-    let loadings = for t : Fin 2, i : Fin 1, j : Fin 2. select(real(j) == contexts[k, t], 1.0, 0.0)
+    let loadings = for t : Fin 2, i : Fin 1, j : Fin 2. select(real(int(j)) == contexts[k, t], 1.0, 0.0)
     SS.log_likelihood_varying[2, 1, 2](for t : Fin 2. f, for t : Fin 2. [0.01, -0.01], for t : Fin 2. [[0.0004, 0.0], [0.0, 0.0004]], loadings, for t : Fin 2. [0.0], for t : Fin 2. [[0.0025]], [0.2, -0.1], [[0.01, 0.0], [0.0, 0.02]], [[0.25], [0.3]], [1.0, 1.0])
 
 define declared(k : Int) : Real !{} =
@@ -199,7 +199,7 @@ define channel(start : Real, n : Int) : Real !{} =
     let pi : Real[Fin 2, Fin 2] = [[0.99, 0.01], [0.1, 0.9]]
     let transposed = for j : Fin 2, i : Fin 2. pi[i, j]
     let first = [start, 1.0 - start, 1.0, -1.0]
-    let states <- scan(for k : Fin 1000. k, first, state -> k -> channel_step(transposed, state))
+    let states <- scan(for k : Fin 1000. int(k), first, state -> k -> channel_step(transposed, state))
     let s = states[n - 1]
     return s[0] * s[2] + s[1] * s[3]
 
@@ -240,7 +240,7 @@ define answered(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 
 # The responsibilities of the two contexts for the feedback: the program's
 # weight of each context, normalized.
 define posterior(predicted : Real[Fin 2], means : Real[Fin 2], scales : Real[Fin 2], y : Real) : Real[Fin 2] !{} =
-    let weights <- traverse(for j : Fin 2. j, j -> responsibility(predicted, means, scales, j, y))
+    let weights <- traverse(for j : Fin 2. int(j), j -> responsibility(predicted, means, scales, j, y))
     return weights / sum(weights)
 
 define cued(transposed : Real[Fin 2, Fin 2], beliefs : Real[Fin 2], cues : Real[Fin 2, Fin 2], cue : Int) : Real[Fin 2] !{} =
@@ -328,9 +328,9 @@ define seated(state : Franchise, table : Int, dish : Int, override : Int) : Fran
     let label = select(dish == 4, state.fresh, min(dish, 3))
     let served = select(joins, state.dishes[here, min(table, 2)], select(override == 1, here, label))
     let slot = int(sum(for s : Fin 3. select(state.counts[here, s] > 0.0, 1.0, 0.0)))
-    let counts = for r : Fin 4, s : Fin 3. state.counts[r, s] + select(r == here && ((joins && s == table) || (not joins && s == slot)), 1.0, 0.0)
-    let dishes = for r : Fin 4, s : Fin 3. select(r == here && not joins && s == slot, served, state.dishes[r, s])
-    let considered = for r : Fin 4. state.considered[r] + select(not joins && r == label, 1.0, 0.0)
+    let counts = for r : Fin 4, s : Fin 3. state.counts[r, s] + select(int(r) == here && ((joins && int(s) == table) || (not joins && int(s) == slot)), 1.0, 0.0)
+    let dishes = for r : Fin 4, s : Fin 3. select(int(r) == here && not joins && int(s) == slot, served, state.dishes[r, s])
+    let considered = for r : Fin 4. state.considered[r] + select(not joins && int(r) == label, 1.0, 0.0)
     let fresh = state.fresh + select(not joins && dish == 4, 1, 0)
     return {counts = counts, dishes = dishes, considered = considered, fresh = fresh, current = served, sequence = 4 * state.sequence + served}
 

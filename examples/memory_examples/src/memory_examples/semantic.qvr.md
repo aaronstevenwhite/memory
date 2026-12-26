@@ -85,29 +85,29 @@ relation walk [algebra=markov]
     output Heard
     state at[v : 0..6, b0 : 0..2, b1 : 0..2, b2 : 0..2, b3 : 0..2, b4 : 0..2, b5 : 0..2]
     initial at[0, 0, 0, 0, 0, 0, 0] [weight=1.0]
-    for v in 0..6, b0 in 0..2, b1 in 0..2, b2 in 0..2, b3 in 0..2, b4 in 0..2, b5 in 0..2
+    for v : 0..6, b0 : 0..2, b1 : 0..2, b2 : 0..2, b3 : 0..2, b4 : 0..2, b5 : 0..2
         final at[v, b0, b1, b2, b3, b4, b5] [weight=1.0]
-    for u in 0..6, v in 0..6, b1 in 0..2, b2 in 0..2, b3 in 0..2, b4 in 0..2, b5 in 0..2 when u == 0
+    for u : 0..6, v : 0..6, b1 : 0..2, b2 : 0..2, b3 : 0..2, b4 : 0..2, b5 : 0..2 when u == 0
         arc at[v, 0, b1, b2, b3, b4, b5] -> at[u, 1, b1, b2, b3, b4, b5] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, 0, b1, b2, b3, b4, b5] -> at[u, 0, b1, b2, b3, b4, b5] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, 1, b1, b2, b3, b4, b5] -> at[u, 1, b1, b2, b3, b4, b5] [labels=(tick, none), weight=move[u, v]]
-    for u in 0..6, v in 0..6, b0 in 0..2, b2 in 0..2, b3 in 0..2, b4 in 0..2, b5 in 0..2 when u == 1
+    for u : 0..6, v : 0..6, b0 : 0..2, b2 : 0..2, b3 : 0..2, b4 : 0..2, b5 : 0..2 when u == 1
         arc at[v, b0, 0, b2, b3, b4, b5] -> at[u, b0, 1, b2, b3, b4, b5] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, b0, 0, b2, b3, b4, b5] -> at[u, b0, 0, b2, b3, b4, b5] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, b0, 1, b2, b3, b4, b5] -> at[u, b0, 1, b2, b3, b4, b5] [labels=(tick, none), weight=move[u, v]]
-    for u in 0..6, v in 0..6, b0 in 0..2, b1 in 0..2, b3 in 0..2, b4 in 0..2, b5 in 0..2 when u == 2
+    for u : 0..6, v : 0..6, b0 : 0..2, b1 : 0..2, b3 : 0..2, b4 : 0..2, b5 : 0..2 when u == 2
         arc at[v, b0, b1, 0, b3, b4, b5] -> at[u, b0, b1, 1, b3, b4, b5] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, b0, b1, 0, b3, b4, b5] -> at[u, b0, b1, 0, b3, b4, b5] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, b0, b1, 1, b3, b4, b5] -> at[u, b0, b1, 1, b3, b4, b5] [labels=(tick, none), weight=move[u, v]]
-    for u in 0..6, v in 0..6, b0 in 0..2, b1 in 0..2, b2 in 0..2, b4 in 0..2, b5 in 0..2 when u == 3
+    for u : 0..6, v : 0..6, b0 : 0..2, b1 : 0..2, b2 : 0..2, b4 : 0..2, b5 : 0..2 when u == 3
         arc at[v, b0, b1, b2, 0, b4, b5] -> at[u, b0, b1, b2, 1, b4, b5] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, b0, b1, b2, 0, b4, b5] -> at[u, b0, b1, b2, 0, b4, b5] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, b0, b1, b2, 1, b4, b5] -> at[u, b0, b1, b2, 1, b4, b5] [labels=(tick, none), weight=move[u, v]]
-    for u in 0..6, v in 0..6, b0 in 0..2, b1 in 0..2, b2 in 0..2, b3 in 0..2, b5 in 0..2 when u == 4
+    for u : 0..6, v : 0..6, b0 : 0..2, b1 : 0..2, b2 : 0..2, b3 : 0..2, b5 : 0..2 when u == 4
         arc at[v, b0, b1, b2, b3, 0, b5] -> at[u, b0, b1, b2, b3, 1, b5] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, b0, b1, b2, b3, 0, b5] -> at[u, b0, b1, b2, b3, 0, b5] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, b0, b1, b2, b3, 1, b5] -> at[u, b0, b1, b2, b3, 1, b5] [labels=(tick, none), weight=move[u, v]]
-    for u in 0..6, v in 0..6, b0 in 0..2, b1 in 0..2, b2 in 0..2, b3 in 0..2, b4 in 0..2 when u == 5
+    for u : 0..6, v : 0..6, b0 : 0..2, b1 : 0..2, b2 : 0..2, b3 : 0..2, b4 : 0..2 when u == 5
         arc at[v, b0, b1, b2, b3, b4, 0] -> at[u, b0, b1, b2, b3, b4, 1] [labels=(tick, u), weight=hit[u, v]]
         arc at[v, b0, b1, b2, b3, b4, 0] -> at[u, b0, b1, b2, b3, b4, 0] [labels=(tick, none), weight=miss[u, v]]
         arc at[v, b0, b1, b2, b3, b4, 1] -> at[u, b0, b1, b2, b3, b4, 1] [labels=(tick, none), weight=move[u, v]]

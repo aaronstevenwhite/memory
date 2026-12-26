@@ -45,11 +45,11 @@ define sensitivity() : Real !{} =
     return 0.247
 
 define item(i : Int) : Real[Fin 6] !{} =
-    return for k : Fin 6. select(k == i, 1.0, 0.0)
+    return for k : Fin 6. select(int(k) == i, 1.0, 0.0)
 
 define start() : Study !{} =
     let context = for r : Fin 14. select(r == 0, 1.0, 0.0)
-    let mft = for r : Fin 14, i : Fin 6. select(r == i + 1, 1.0, 0.0)
+    let mft = for r : Fin 14, i : Fin 6. select(int(r) == int(i) + 1, 1.0, 0.0)
     let mtf = for i : Fin 6, r : Fin 14. 0.0
     return {context = context, mft = mft, mtf = mtf}
 
@@ -92,7 +92,7 @@ define encode(module L : ItemToContext, s : Study, i : Int) : Study !{} =
 # A distractor input is a new direction; the matrices are unchanged.
 define distract(s : Study, k : Int, distractors : Int) : Study !{} =
     let beta <- drift_rate()
-    let input = for r : Fin 14. select(r == 7 + k, 1.0, 0.0)
+    let input = for r : Fin 14. select(int(r) == 7 + k, 1.0, 0.0)
     let context <- C.Tcm.drift[14](s.context, input, beta)
     if k < distractors then
         return {context = context, mft = s.mft, mtf = s.mtf}
@@ -101,8 +101,8 @@ define distract(s : Study, k : Int, distractors : Int) : Study !{} =
 
 define studied(module L : ItemToContext, distractors : Int) : Study !{} =
     let first <- start()
-    let listed <- fold(for i : Fin 6. i, first, s -> i -> encode(L, s, i))
-    fold(for k : Fin 7. k, listed, s -> k -> distract(s, k, distractors))
+    let listed <- fold(for i : Fin 6. int(i), first, s -> i -> encode(L, s, i))
+    fold(for k : Fin 7. int(k), listed, s -> k -> distract(s, k, distractors))
 
 # Eq. 14 over the eligible items: the exponential rule with scale psi / 2.
 define choice(s : Study, cue : Real[Fin 14], eligible : Real[Fin 6]) : Real[Fin 6] !{} =
@@ -122,7 +122,7 @@ define second_law(s : Study, k : Int) : Real[Fin 6] !{} =
     let f <- item(k)
     let input <- A.Matrix.read[14, 6](s.mft, f)
     let cue <- C.Tcm.drift[14](s.context, input, beta)
-    choice(s, cue, for i : Fin 6. select(i == k, 0.0, 1.0))
+    choice(s, cue, for i : Fin 6. select(int(i) == k, 0.0, 1.0))
 
 # The opening of recall from the studied state: the first output is chosen
 # from the end-of-list context, its retrieved context drives the drift, and
@@ -196,7 +196,7 @@ define backward(m : Real[Fin 4, Fin 4]) : Real[Fin 4, Fin 4] !{} =
 define encode_item(s : Encoded, i : Int) : Encoded !{} =
     let zeta <- rate()
     let gains = [2.0, 1.5, 1.25, 1.0]
-    let f = for k : Fin 4. select(k == i, 1.0, 0.0)
+    let f = for k : Fin 4. select(int(k) == i, 1.0, 0.0)
     let reads <- forward(s.store)
     let input <- A.Matrix.read[4, 4](reads, f)
     let context <- C.Convex.drift[4](s.context, input, zeta)
@@ -206,7 +206,7 @@ define encode_item(s : Encoded, i : Int) : Encoded !{} =
 define encoded() : Encoded !{} =
     let store = for r : Fin 4, j : Fin 4. select(r == j, 1.0, 0.1)
     let first = {context = for r : Fin 4. 0.25, store = store}
-    fold(for i : Fin 4. i, first, s -> i -> encode_item(s, i))
+    fold(for i : Fin 4. int(i), first, s -> i -> encode_item(s, i))
 
 define sharpen(h : Real[Fin 4], eta : Real) : Real[Fin 4] !{} =
     let powered = exp(eta * log(h))
@@ -260,7 +260,7 @@ define advance(state : Probe, features : Real[Fin 4], moved : Real[Fin 4], k : I
 module ContextSpace : Search
     export define search(m : Real[Fin 4, Fin 4], start : Real[Fin 4], eta : Real) : Probe !{} =
         let first <- searching(start, start)
-        fold(for k : Fin 41. k, first, state -> k -> context_step(m, eta, state, k))
+        fold(for k : Fin 41. int(k), first, state -> k -> context_step(m, eta, state, k))
 
 define context_step(m : Real[Fin 4, Fin 4], eta : Real, state : Probe, k : Int) : Probe !{} =
     let zeta <- rate()
@@ -276,7 +276,7 @@ module FeatureSpace : Search
         let back <- backward(m)
         let h = matmul(back, start)
         let first <- searching(h, h)
-        fold(for k : Fin 41. k, first, state -> k -> feature_step(m, eta, state, k))
+        fold(for k : Fin 41. int(k), first, state -> k -> feature_step(m, eta, state, k))
 
 define feature_step(m : Real[Fin 4, Fin 4], eta : Real, state : Probe, k : Int) : Probe !{} =
     let zeta <- rate()
@@ -302,7 +302,7 @@ define outcome(module S : Search, start : Int, eta : Real) : Real[Fin 6] !{} =
 define reported_items(state : Probe) : Real[Fin 4] !{} =
     case state.result
         reported(i) =>
-            return for k : Fin 4. select(k == i, 1.0, 0.0)
+            return for k : Fin 4. select(int(k) == i, 1.0, 0.0)
         searching =>
             return for k : Fin 4. 0.0
         omitted =>

@@ -43,7 +43,7 @@ export define finishing[m : Nat](
         let half = 0.5 * (upper - lower)
         let nodes = half * rule.nodes + 0.5 * (lower + upper)
         let start : D.Result[O.Problem, Real] = D.Ok(0.0)
-        fold(for i : Fin m. i, start, total -> i -> add(total, nodes[i], half * rule.weights[i]))
+        fold(for i : Fin m. int(i), start, total -> i -> add(total, nodes[i], half * rule.weights[i]))
     else
         return D.Err(O.InvalidObservation)
 where

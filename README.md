@@ -10,10 +10,10 @@ The packages are [literate programs](https://quivers.dev/reference/qvr/literate-
 
 ## Getting started
 
-The packages require Quivers 0.97 or later with its `layers` extra, on Python 3.14 or later, and the workspace's checks run Quivers 0.97.0 on Python 3.14. The first command below installs Quivers. The second adds one package by its registry name from the directory that contains your project's `qvr.toml`, and it applies once the workspace has a published release. The workspace has no release, and so a package is used by path from a checkout.
+The packages require Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later, and the workspace's checks run Quivers 0.98.0 on Python 3.14. The first command below installs Quivers. The second adds one package by its registry name from the directory that contains your project's `qvr.toml`, and it applies once the workspace has a published release. The workspace has no release, and so a package is used by path from a checkout.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.97'
+python -m pip install 'quivers[layers]>=0.98'
 qvr add @aaronstevenwhite.io/memory_mechanisms
 ```
 

@@ -1,7 +1,7 @@
 [package]
 name = "memory_mechanisms"
 version = "0.1.0"
-quivers = ">=0.97"
+quivers = ">=0.98"
 source = "src"
 modules = ["memory_mechanisms", "memory_mechanisms.association", "memory_mechanisms.choice", "memory_mechanisms.context", "memory_mechanisms.traces", "memory_mechanisms.forgetting", "memory_mechanisms.rehearsal", "memory_mechanisms.recognition", "memory_mechanisms.motor", "memory_mechanisms.interference", "memory_mechanisms.reductions", "memory_mechanisms.racing", "memory_mechanisms.summaries", "memory_mechanisms.coverage", "memory_mechanisms.coverage.short_term_memory", "memory_mechanisms.coverage.episodic_memory", "memory_mechanisms.coverage.semantic_memory", "memory_mechanisms.coverage.recognition", "memory_mechanisms.coverage.recall", "memory_mechanisms.coverage.forgetting", "memory_mechanisms.coverage.consolidation", "memory_mechanisms.coverage.motor_memory", "memory_mechanisms.coverage.prospective_memory", "memory_mechanisms.survey"]
 description = "Associations, traces, temporal context, interference, motor adaptation and response rules, as separate operations from which a model of memory is assembled."

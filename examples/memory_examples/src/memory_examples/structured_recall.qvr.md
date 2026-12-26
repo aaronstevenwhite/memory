@@ -16,7 +16,7 @@ export syntax Response
         Word : object [dim=4]
         Name : data [dim=4, vocab=["a", "b"]]
     constructors
-        Omission : -> Recall
+        Omission : Recall
         Item : Name -> Recall
         Ordered : Word, Word -> Recall
         Token : Name -> Word

@@ -1,7 +1,7 @@
 [package]
 name = "memory_examples"
 version = "0.1.0"
-quivers = ">=0.97"
+quivers = ">=0.98"
 source = "src"
 modules = ["memory_examples", "memory_examples.experiments", "memory_examples.prospective", "memory_examples.structured_recall", "memory_examples.forgetting", "memory_examples.short_term", "memory_examples.recognition", "memory_examples.recall", "memory_examples.episodic", "memory_examples.semantic", "memory_examples.consolidation", "memory_examples.motor"]
 

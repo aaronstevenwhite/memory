@@ -47,16 +47,16 @@ define empty_buffer() : Buffer !{} =
 
 # Item k enters and every resident gains one interval at the new occupancy.
 define enter(buffer : Buffer, k : Int) : Buffer !{} =
-    let admitted = for i : Fin 8. select(i == k, 1.0, buffer.held[i])
+    let admitted = for i : Fin 8. select(int(i) == k, 1.0, buffer.held[i])
     let n = sum(admitted)
-    let time = for i : Fin 8, j : Fin 5. buffer.time[i, j] + select(real(j + 1) == n, admitted[i], 0.0)
+    let time = for i : Fin 8, j : Fin 5. buffer.time[i, j] + select(real(int(j) + 1) == n, admitted[i], 0.0)
     let next : Buffer = {held = admitted, time = time}
     return next
 
 # The first five items of the list fill the buffer without displacing any.
 define filled(d : Int) : Buffer !{} =
     let start <- empty_buffer()
-    fold(for k : Fin 5. k, start, buffer -> k -> opened(buffer, k, d))
+    fold(for k : Fin 5. int(k), start, buffer -> k -> opened(buffer, k, d))
 
 define opened(buffer : Buffer, k : Int, d : Int) : Buffer !{} =
     if k < d then
@@ -68,7 +68,7 @@ define opened(buffer : Buffer, k : Int, d : Int) : Buffer !{} =
 # item k enters. An arrival past the list leaves the buffer as it is.
 define event(buffer : Buffer, k : Int, d : Int, place : Int) : Buffer !{} =
     if k < d then
-        let ranks = for i : Fin 8. sum(for q : Fin 8. select(q < i, buffer.held[q], 0.0))
+        let ranks = for i : Fin 8. sum(for q : Fin 8. select(int(q) < int(i), buffer.held[q], 0.0))
         let kept = for i : Fin 8. select(buffer.held[i] > 0.0 && ranks[i] == real(place), 0.0, buffer.held[i])
         let left : Buffer = {held = kept, time = buffer.time}
         enter(left, k)
@@ -127,7 +127,7 @@ module Probed(Model : Readout)
             return 0.0
 
     export define curve(d : Int, seconds : Real, delta : Real) : Real[Fin 8] !{} =
-        traverse(for i : Fin 8. i, i -> recalled(d, seconds, delta, i))
+        traverse(for i : Fin 8. int(i), i -> recalled(d, seconds, delta, i))
 
 # Experiment 8, Model I: theta / j of information per interval with j
 # residents, reduced by the proportion tau for each other item of the list;
@@ -137,7 +137,7 @@ module Probed(Model : Readout)
 module Interference : Readout
     export define correct(buffer : Buffer, d : Int, seconds : Real, item : Int) : Real !{} =
         let held = buffer.held[item]
-        let information = 2.0 * sum(for j : Fin 5. buffer.time[item, j] / real(j + 1))
+        let information = 2.0 * sum(for j : Fin 5. buffer.time[item, j] / real(int(j) + 1))
         let recovered = 1.0 - exp(-information * exp(real(d - 1) * log(0.85)))
         return held + (1.0 - held) * (recovered + (1.0 - recovered) / 4.0)
 
@@ -146,30 +146,30 @@ module Interference : Readout
 module MostConfident : Readout
     export define correct(buffer : Buffer, d : Int, seconds : Real, item : Int) : Real !{} =
         let held = buffer.held[item]
-        let information = 2.0 * sum(for j : Fin 5. buffer.time[item, j] / real(j + 1))
+        let information = 2.0 * sum(for j : Fin 5. buffer.time[item, j] / real(int(j) + 1))
         let rated = 1.0 - exp(-0.66 * information * exp(real(d - 1) * log(0.85)))
         return held + (1.0 - held) * rated
 
 # Models II and III: a single copy of an item reaches LTS with probability
 # theta / j per interval while none exists.
 define stored(buffer : Buffer, theta : Real, k : Int) : Real !{} =
-    return 1.0 - exp(sum(for j : Fin 5. buffer.time[k, j] * log(1.0 - theta / real(j + 1))))
+    return 1.0 - exp(sum(for j : Fin 5. buffer.time[k, j] * log(1.0 - theta / real(int(j) + 1))))
 
 define add_copy(law : Real[Fin 9], q : Real) : Real[Fin 9] !{} =
-    return for m : Fin 9. law[m] * (1.0 - q) + select(m > 0, law[max(m - 1, 0)] * q, 0.0)
+    return for m : Fin 9. law[m] * (1.0 - q) + select(int(m) > 0, law[max(int(m) - 1, 0)] * q, 0.0)
 
 # The law of the number of copies of the other items of the list.
 define other_copies(buffer : Buffer, theta : Real, d : Int, item : Int) : Real[Fin 9] !{} =
-    let copies <- traverse(for k : Fin 8. k, k -> stored(buffer, theta, k))
+    let copies <- traverse(for k : Fin 8. int(k), k -> stored(buffer, theta, k))
     let none = for m : Fin 9. select(m == 0, 1.0, 0.0)
-    fold(for k : Fin 8. k, none, law -> k -> add_copy(law, select(k == item || k >= d, 0.0, copies[k])))
+    fold(for k : Fin 8. int(k), none, law -> k -> add_copy(law, select(k == item || k >= d, 0.0, copies[k])))
 
 # Model II: R = 3 searches with replacement among the copies (the fit's
 # R = 3.15 is not a count); r = 5, delta = .39, theta = .72.
 define searched_copy(buffer : Buffer, d : Int, item : Int) : Real !{} =
     let own <- stored(buffer, 0.72, item)
     let law <- other_copies(buffer, 0.72, d, item)
-    return own * sum(for m : Fin 9. law[m] * (1.0 - exp(3.0 * log(1.0 - 1.0 / real(m + 1)))))
+    return own * sum(for m : Fin 9. law[m] * (1.0 - exp(3.0 * log(1.0 - 1.0 / real(int(m) + 1)))))
 
 module Search : Readout
     export define correct(buffer : Buffer, d : Int, seconds : Real, item : Int) : Real !{} =
@@ -182,7 +182,7 @@ module Search : Readout
 define disrupted_copy(buffer : Buffer, d : Int, item : Int) : Real !{} =
     let own <- stored(buffer, 0.8, item)
     let law <- other_copies(buffer, 0.8, d, item)
-    return own * sum(for m : Fin 9. law[m] / (1.0 + real(m) * 0.25))
+    return own * sum(for m : Fin 9. law[m] / (1.0 + real(int(m)) * 0.25))
 
 module Disruption : Readout
     export define correct(buffer : Buffer, d : Int, seconds : Real, item : Int) : Real !{} =
@@ -237,7 +237,7 @@ define included[n : Nat](w : Real[Fin n], u : Real[Fin n], dependent : Bool) : R
 
 # A geometric count of failures with the given success, truncated to m values.
 define gap[m : Nat](success : Real) : Real[Fin m] !{} =
-    return for x : Fin m. success * exp(real(x) * log(1.0 - success))
+    return for x : Fin m. success * exp(real(int(x)) * log(1.0 - success))
 
 # The recall of item i of a list of d at the given seconds per item. The
 # three gaps of the arithmetic are drawn and summed out; given them, the
@@ -250,7 +250,7 @@ program arithmetic_recall(first : Real[Fin 13], second : Real[Fin 25], third : R
     let start = select(i < 4, 4 - i, 1)
     let later = select(i < 4, d - 4, d - 1 - i)
     let listed = real(4 * d - 6)
-    let leaves = for h : Fin 40. select(int(h) < later, exp(real(h) * log(stay)) * (1.0 - stay), 0.0)
+    let leaves = for h : Fin 40. select(int(h) < later, exp(real(int(h)) * log(stay)) * (1.0 - stay), 0.0)
     let held = for h : Fin 40. real(start + int(h))
     let survives = exp(real(later) * log(stay))
     marginalize a : FirstGap <- Categorical(probs=first)
@@ -327,13 +327,13 @@ define unrecovered(miss : Real[Fin 6]) : Real !{} =
 
 define searched(weights : Real[Fin 6], miss : Real[Fin 6]) : Real[Fin 6] * LogWeight !{} =
     handle score with Weights.weigh[Real[Fin 6]] in
-        searches(weights, miss, for k : Fin 34. true, for k : Fin 34. k)
+        searches(weights, miss, for k : Fin 34. true, for k : Fin 34. int(k))
 
 define drawn_search(dependent : Bool, item : Int) : Real !{} =
     let u <- strengths()
     let recovery = 1.0 - exp(-u[item])
-    let fresh = for k : Fin 6. select(k == item, 1.0 - recovery, 1.0)
-    let never = for k : Fin 6. select(k == item, 0.0, 1.0)
+    let fresh = for k : Fin 6. select(int(k) == item, 1.0 - recovery, 1.0)
+    let never = for k : Fin 6. select(int(k) == item, 0.0, 1.0)
     let none <- unrecovered(select(dependent, never, fresh))
     return select(dependent, recovery * (1.0 - none), 1.0 - none)
 
@@ -380,8 +380,8 @@ define cued(m : Real[Fin 4], p : Int, cue : Real[Fin 2]) : Real !{} =
 # keeps, for each type, the strongest of its tokens (Eq. B4).
 define support(m : Real[Fin 4], items : Int[Fin 6], j : Int) : Real[Fin 6] !{} =
     let cue <- code(m, j + 1, 6)
-    let strengths <- traverse(for p : Fin 6. p, p -> cued(m, p, cue))
-    return max(for u : Fin 6, p : Fin 6. select(items[p] == u, strengths[p], 0.0), axis=1)
+    let strengths <- traverse(for p : Fin 6. int(p), p -> cued(m, p, cue))
+    return max(for u : Fin 6, p : Fin 6. select(items[p] == int(u), strengths[p], 0.0), axis=1)
 
 # The race of the noisy strengths is integrated here by quadrature, since a
 # race of declared clocks belongs to the chronometry package, which has no
@@ -392,11 +392,11 @@ define support(m : Real[Fin 4], items : Int[Fin 6], j : Int) : Real[Fin 6] !{} =
 define panel(means : Real[Fin 6], noise : Real, u : Int, a : Real, b : Real) : Real !{} =
     let pi <- M.pi()
     let scale = noise * sqrt(2.0 * pi)
-    Q.integrate[24](x -> exp(-0.5 * (x - means[u]) * (x - means[u]) / (noise * noise)) / scale * exp(sum over v : Fin 6. select(v == u, 0.0, 1.0) * log_ndtr((x - means[v]) / noise)), a, b)
+    Q.integrate[24](x -> exp(-0.5 * (x - means[u]) * (x - means[u]) / (noise * noise)) / scale * exp(sum over v : Fin 6. select(int(v) == u, 0.0, 1.0) * log_ndtr((x - means[v]) / noise)), a, b)
 
 define race(means : Real[Fin 6], noise : Real, u : Int, low : Real, high : Real) : Real !{} =
     let width = (high - low) / 48.0
-    let parts <- traverse(for k : Fin 48. k, k -> panel(means, noise, u, low + real(k) * width, low + real(k + 1) * width))
+    let parts <- traverse(for k : Fin 48. int(k), k -> panel(means, noise, u, low + real(k) * width, low + real(k + 1) * width))
     return sum(parts)
 
 # The law of one response: the six items and, last, an omission. Without a
@@ -406,7 +406,7 @@ define step_law(means : Real[Fin 6], noise : Real, thresholded : Bool, threshold
     let strongest = max(means)
     let low = select(thresholded, threshold, weakest - 14.0 * noise)
     let high = max(low, strongest + 14.0 * noise)
-    let outputs <- traverse(for u : Fin 6. u, u -> race(means, noise, u, low, high))
+    let outputs <- traverse(for u : Fin 6. int(u), u -> race(means, noise, u, low, high))
     let omission = select(thresholded, exp(sum over v : Fin 6. log_ndtr((threshold - means[v]) / noise)), 0.0)
     return [outputs[0], outputs[1], outputs[2], outputs[3], outputs[4], outputs[5], omission]
 
@@ -415,7 +415,7 @@ define step_law(means : Real[Fin 6], noise : Real, thresholded : Bool, threshold
 # (Eq. B6); an omission decays them all.
 program respond(state : Real[Fin 6], said : Int, law : Real[Fin 7], recovery : Real) : Trial -> Trial
     observe said <- Categorical(probs=law)
-    let next = for u : Fin 6. select(u == said, 1.0, state[u] * exp(-recovery))
+    let next = for u : Fin 6. select(int(u) == said, 1.0, state[u] * exp(-recovery))
     return next
 
 define step(state : Real[Fin 6], j : Int, said : Int, items : Int[Fin 6], m : Real[Fin 4], noise : Real, thresholded : Bool, threshold : Real, recovery : Real) : Real[Fin 6] !{score} =
@@ -428,7 +428,7 @@ define reported(report : Int[Fin 6], noise : Real, thresholded : Bool, threshold
     let m <- markers()
     let items = [0, 1, 2, 3, 4, 5]
     let start = for u : Fin 6. 0.0
-    fold(for j : Fin 6. j, start, state -> j -> step(state, j, report[j], items, m, noise, thresholded, threshold, recovery))
+    fold(for j : Fin 6. int(j), start, state -> j -> step(state, j, report[j], items, m, noise, thresholded, threshold, recovery))
 
 define report_weight(report : Int[Fin 6], noise : Real, thresholded : Bool, threshold : Real, recovery : Real) : Real !{} =
     let run <- weighed(report, noise, thresholded, threshold, recovery)

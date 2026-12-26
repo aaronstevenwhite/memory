@@ -49,7 +49,7 @@ export module Ranked : Buffer
         return select(occupied < p.capacity, 1.0, p.admission)
     export define displacement[m : Nat](p : Params, occupied : Int) : Real[Fin m] !{} =
         let total = 1.0 - exp(real(occupied) * log(1.0 - p.delta))
-        return for q : Fin m. select(int(q) < occupied, p.delta * exp(real(q) * log(1.0 - p.delta)) / total, 0.0)
+        return for q : Fin m. select(int(q) < occupied, p.delta * exp(real(int(q)) * log(1.0 - p.delta)) / total, 0.0)
 
 #! The fate of one resident on one arrival.
 export module Residence(B : Buffer)
