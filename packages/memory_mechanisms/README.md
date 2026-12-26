@@ -8,14 +8,14 @@ Most of the published models discussed below are covered only in part. A test in
 
 ## Getting started
 
-The package requires Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later. The first command below installs Quivers. The second adds the package by its registry name from the directory that contains the `qvr.toml` of your project, and it applies once the workspace has a published release.
+The package requires Quivers 0.99 or later with its `layers` extra, on Python 3.14 or later. The first command below installs Quivers. The second adds the package by its registry name from the directory that contains the `qvr.toml` of your project, and it applies once the workspace has a published release.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.98'
+python -m pip install 'quivers[layers]>=0.99'
 qvr add @aaronstevenwhite.io/memory_mechanisms
 ```
 
-The workspace has no release, and so the package is used by path: in a checkout of the workspace, set the `memory_mechanisms` dependency of a local project to the path of this package before running `qvr lock`, and then import `memory_mechanisms` in a QVR module. The package depends only on the standard library of Quivers. The [worked example](src/memory_mechanisms/examples/fact_recall.qvr.md) contains a runnable QVR test.
+The workspace has no release, and so the package is used by path: in a checkout of the workspace, set the `memory_mechanisms` dependency of a local project to the path of this package before running `qvr lock`, and then import `memory_mechanisms` in a QVR module. The package uses `chronometry` and `observation` from [Time Series](https://github.com/quivers-dev/timeseries). The [worked example](src/memory_mechanisms/examples/fact_recall.qvr.md) contains a runnable QVR test.
 
 To compute the probability of a whole experimental record, combine the package with [`interaction`](../interaction/README.md), which runs a model through a task that can respond to it.
 
@@ -73,7 +73,7 @@ The pages of the `memory_examples` package also give numerical values for the de
 
 ## Versions
 
-The manifest gives the version of the package, and the package requires Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later. The workspace's `.github/qvr-ci.toml` configures publication under the handle `aaronstevenwhite.io`. The [changelog](CHANGELOG.md) lists the changes to the package.
+The manifest gives the version of the package, and the package requires Quivers 0.99 or later with its `layers` extra, on Python 3.14 or later. The workspace's `.github/qvr-ci.toml` configures publication under the handle `aaronstevenwhite.io`. The [changelog](CHANGELOG.md) lists the changes to the package.
 
 ## License
 

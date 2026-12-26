@@ -10,10 +10,10 @@ The packages are [literate programs](https://quivers.dev/reference/qvr/literate-
 
 ## Getting started
 
-The packages require Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later, and the workspace's checks run Quivers 0.98.0 on Python 3.14. The first command below installs Quivers. The second adds one package by its registry name from the directory that contains your project's `qvr.toml`, and it applies once the workspace has a published release. The workspace has no release, and so a package is used by path from a checkout.
+The packages require Quivers 0.99 or later with its `layers` extra, on Python 3.14 or later, and the workspace's checks run Quivers 0.99.0 on Python 3.14. The first command below installs Quivers. The second adds one package by its registry name from the directory that contains your project's `qvr.toml`, and it applies once the workspace has a published release. The workspace has no release, and so a package is used by path from a checkout.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.98'
+python -m pip install 'quivers[layers]>=0.99'
 qvr add @aaronstevenwhite.io/memory_mechanisms
 ```
 
@@ -29,7 +29,7 @@ The following table lists the members in the order of the workspace manifest, wi
 | [`interaction`](packages/interaction/README.md) | The probability of every record that a model can produce in a task, including a task that responds to the participant. A finite model and task are stated as Markov relations whose join gives that probability, and a program gives it as its weight for continuous and timed models. | None |
 | [`cognitive_interface`](packages/cognitive_interface/README.md) | Events with occurrence and availability times, and timed models that connect models of parsing, memory, and vision using only available information. | None |
 
-Each of the three packages depends only on the standard library of Quivers. `interaction` computes the probability of a record but supplies no task and no memory model, which a client writes. `cognitive_interface` fixes how times and availability are represented and makes no claim about what a linked model represents.
+Two members use [Time Series](https://github.com/quivers-dev/timeseries). `memory_mechanisms` uses `observation` and `chronometry`, and `cognitive_interface` uses `clocks`. Only `interaction` depends exclusively on the Quivers standard library. Given a task and a memory model, it computes the probability of a record. `cognitive_interface` fixes how times and availability are represented and makes no claim about what a linked model represents.
 
 ## Examples
 

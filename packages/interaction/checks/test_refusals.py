@@ -112,7 +112,7 @@ def test_gate_outside_the_unit_interval_is_refused(q: float) -> None:
     AssertionError
         If the run returns a value.
     """
-    with pytest.raises(ExecutionFailure, match="finite nonnegative weights"):
+    with pytest.raises(ExecutionFailure, match="at site 'stopped', Categorical probs .*finite nonnegative number"):
         run(SOURCE, "interruption", (q, 0))
 
 
@@ -124,7 +124,7 @@ def test_gate_with_zero_total_is_refused() -> None:
     AssertionError
         If the run returns a value.
     """
-    with pytest.raises(ExecutionFailure, match="must have a positive total"):
+    with pytest.raises(ExecutionFailure, match=r"at site 'stopped', Categorical probs .*entries sum to 0\.0,"):
         run(FIXTURES / "interaction_refusals.qvr.md", "zero_total_probability", (0,))
 
 
@@ -136,7 +136,7 @@ def test_gate_with_infinite_weight_is_refused() -> None:
     AssertionError
         If the run returns a value.
     """
-    with pytest.raises(ExecutionFailure, match="finite nonnegative weights"):
+    with pytest.raises(ExecutionFailure, match="at site 'stopped', Categorical probs .*finite nonnegative number"):
         run(FIXTURES / "interaction_refusals.qvr.md", "infinite_weight_probability", (0,))
 
 

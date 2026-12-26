@@ -6,12 +6,12 @@ The package is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 ## Getting started
 
-The package supplies the signatures and the join only, and the package that uses it writes the model and the task. It requires Quivers 0.98 or later with the `layers` extra, on Python 3.14 or later, and depends only on the standard library of Quivers.
+A client defines a model and a task using the signatures in this package. The join combines the two. It requires Quivers 0.99 or later with the `layers` extra, on Python 3.14 or later, and depends only on the standard library of Quivers.
 
 In a checkout of this workspace, set the `interaction` dependency of your project to the path of this package and run `qvr lock`. To use the registry name instead, run the following commands from the directory that contains your project's `qvr.toml`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.98'
+python -m pip install 'quivers[layers]>=0.99'
 qvr add @aaronstevenwhite.io/interaction
 ```
 
@@ -58,7 +58,7 @@ A QVR test cannot require a run to stop with an error, so `checks/test_refusals.
 
 ## Versions
 
-The manifest gives version 0.1.0 and requires Quivers 0.98 or later. The workspace's continuous integration checks the package against Quivers 0.98.0 on Python 3.14. The registry name is `@aaronstevenwhite.io/interaction`. See the [changelog](CHANGELOG.md) for the changes in each version.
+The manifest gives version 0.1.0 and requires Quivers 0.99 or later. The workspace's continuous integration checks the package against Quivers 0.99.0 on Python 3.14. The registry name is `@aaronstevenwhite.io/interaction`. See the [changelog](CHANGELOG.md) for the changes in each version.
 
 ## License
 

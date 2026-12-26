@@ -1,7 +1,7 @@
 [package]
 name = "interaction_refusals"
 version = "0.1.0"
-quivers = ">=0.98"
+quivers = ">=0.99"
 source = "."
 modules = ["interaction_refusals"]
 description = "Programs and runs that the refusal checks of the interaction package require to stop with an error."

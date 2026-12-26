@@ -1,7 +1,7 @@
 [package]
 name = "cognitive_interface"
 version = "0.1.0"
-quivers = ">=0.98"
+quivers = ">=0.99"
 source = "src"
 modules = ["cognitive_interface", "cognitive_interface.finite", "cognitive_interface.composition", "cognitive_interface.adapters"]
 description = "Events with occurrence and availability times, processes evaluated on the history available at a time, and timed models whose records are checked against a clock."

@@ -6,5 +6,5 @@ All notable changes to this workspace are recorded here. The format follows [Kee
 
 ### Added
 
-- Add the workspace `human_memory` with three members, each at version 0.1.0 and each depending only on the standard library of Quivers: [`memory_mechanisms`](packages/memory_mechanisms/CHANGELOG.md), [`interaction`](packages/interaction/CHANGELOG.md), and [`cognitive_interface`](packages/cognitive_interface/CHANGELOG.md).
+- The three members of `human_memory` are at version 0.1.0. Their changelogs describe the models and interfaces in [`memory_mechanisms`](packages/memory_mechanisms/CHANGELOG.md), [`interaction`](packages/interaction/CHANGELOG.md), and [`cognitive_interface`](packages/cognitive_interface/CHANGELOG.md).
 - Add the example package `memory_examples` under `examples/`, which places models from `memory_mechanisms` in tasks with `interaction` and is not published.

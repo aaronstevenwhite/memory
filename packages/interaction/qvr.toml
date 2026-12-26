@@ -1,7 +1,7 @@
 [package]
 name = "interaction"
 version = "0.1.0"
-quivers = ">=0.98"
+quivers = ">=0.99"
 source = "src"
 modules = ["interaction", "interaction.runs"]
 description = "The probability of a record of a model in a task: a finite model and task as Markov relations whose join gives it, and programs whose weight gives it for continuous and timed models."

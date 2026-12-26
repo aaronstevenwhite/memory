@@ -6,12 +6,12 @@ The package is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 ## Getting started
 
-The package requires Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later, and its manifest declares no dependency on another package.
+The package requires Quivers 0.99 or later with its `layers` extra, on Python 3.14 or later, and uses `clocks` from [Time Series](https://github.com/quivers-dev/timeseries).
 
 The workspace has no release, and so the package is used by path: in a checkout of this workspace, set the `cognitive_interface` dependency of your project to the path of this package and run `qvr lock`. The first command below installs Quivers. The second adds the package by its registry name from the directory that contains your project's `qvr.toml`, and it applies once the workspace has a published release.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.98'
+python -m pip install 'quivers[layers]>=0.99'
 qvr add @aaronstevenwhite.io/cognitive_interface
 ```
 
@@ -52,7 +52,7 @@ All of the package's tests are in the example. The tests of the reports, the sig
 
 ## Versions
 
-The manifest gives the version of the package, and the package requires Quivers 0.98 or later with its `layers` extra, on Python 3.14 or later, and declares no dependency on another package. The workspace's checks run Quivers 0.98.0 on Python 3.14. The registry name is `@aaronstevenwhite.io/cognitive_interface`. The [changelog](CHANGELOG.md) lists the changes to the package.
+The manifest gives the version of the package, and the package requires Quivers 0.99 or later with its `layers` extra, on Python 3.14 or later, and depends on `clocks` 0.1.0. The workspace's checks run Quivers 0.99.0 on Python 3.14. The registry name is `@aaronstevenwhite.io/cognitive_interface`. The [changelog](CHANGELOG.md) lists the changes to the package.
 
 ## License
 
