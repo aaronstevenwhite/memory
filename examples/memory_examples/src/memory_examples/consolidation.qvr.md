@@ -145,7 +145,7 @@ define flow(module C : Cascade, occupancy : Real[Fin 8]) : Real[Fin 8] !{} =
     let q <- C.switching()
     let up <- C.deepening(true)
     let down <- C.deepening(false)
-    let from_weak = sum(for j : Fin 4. q[j] * occupancy[j])
+    let from_weak = sum(for j : Fin 4. q[j] * occupancy[int(j)])
     let from_strong = sum(for j : Fin 4. q[j] * occupancy[int(j) + 4])
     let strong = for s : Fin 8. int(s) >= 4
     let level = for s : Fin 8. select(int(s) >= 4, int(s) - 4, int(s))
