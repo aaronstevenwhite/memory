@@ -35,8 +35,8 @@ A run that is not a law stops with an error. A program refuses a law with a nega
 
 When the task keeps the obligation of `Session`, the probabilities of the records of one horizon sum to one up to floating-point rounding. The join does not enforce the obligation, and the records of a task that breaks it have probabilities that sum to more than one. The module [`interaction`](src/interaction.qvr.md#operations-on-a-step) also states sequential composition and interruption as programs. The module [`interaction`](src/interaction.qvr.md#references) lists the one published source that the package cites.
 
-- The [examples in experimental tasks](https://github.com/aaronstevenwhite/human-memory/blob/main/examples/memory_examples/src/memory_examples.qvr.md) of this workspace use these definitions with models from `memory_mechanisms` in recognition, motor adaptation, and prospective memory.
-- `cognitive_interface` adds time to the interaction of a model with a task in its module [`cognitive_interface.finite`](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/cognitive_interface/src/cognitive_interface/finite.qvr.md).
+- The [examples in experimental tasks](https://github.com/aaronstevenwhite/human-memory/blob/v0.1.0/examples/memory_examples/src/memory_examples.qvr.md) of this workspace use these definitions with models from `memory_mechanisms` in recognition, motor adaptation, and prospective memory.
+- `cognitive_interface` adds time to the interaction of a model with a task in its module [`cognitive_interface.finite`](../cognitive_interface/src/cognitive_interface/finite.qvr.md).
 
 ## Examples
 

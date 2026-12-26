@@ -29,115 +29,241 @@ The first block tests a scene whose availability precedes its occurrence, which 
 
 ## Combining steps
 
-The viewer's program composes two steps, the gaze and then the delay that depends on it, which is the [sequential composition](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/interaction/src/interaction.qvr.md#operations-on-a-step) of `interaction`. A frame that arrives later than the gaze allows, or a record that does not fit its inputs, has probability zero, which tests check. The viewer also gives probability zero to inputs of the wrong kind, and the last test of the first block checks this for two scenes, two frames, a frame followed by a scene, and a frame alone.
+The viewer's program composes two steps, the gaze and then the delay that depends on it, which is the [sequential composition](../../../../interaction/src/interaction.qvr.md#operations-on-a-step) of `interaction`. A frame that arrives later than the gaze allows, or a record that does not fit its inputs, has probability zero, which tests check. The viewer also gives probability zero to inputs of the wrong kind, and the last test of the first block checks this for two scenes, two frames, a frame followed by a scene, and a frame alone.
 
 The first block below defines the two instances and the viewer, followed by twelve tests and three properties. The second defines the four tests of the clock conditions.
 
 ```qvr
 import std.data as D
+import std.math as M
+import clocks as K
+import clocks.timelines as TL
 import cognitive_interface as C
 import cognitive_interface.finite as F
 import std.weights as Weights
 
-define earlier_time(s : Real, t : Real) : Real !{} =
-    return select(s <= t, s, t)
+family Presentation : Type
+    constructor Presentation : Presentation
 
-#! Real time, ordered as usual.
-module RealTime : C.Clock
-    export family Time : Type = Real
-    export define before(s : Real, t : Real) : Bool !{} =
-        return s <= t
+#! The presentation clock of one run of the task, in seconds.
+module Session : TL.MetricRun
+    export family Domain : Type = Presentation
+    export define clock() : K.Clock[Presentation](K.Metric) !{} =
+        let run : K.Run = {session = "session", run = "run-1"}
+        return K.MetricClock(Presentation, run, "presentation", 1.0)
+
+#! Times on the presentation clock of that run.
+module Seconds = TL.MetricTimes(Session)
 
 module Counts : C.Payload
     export family Value : Type = Int
 
-module Reports = C.EventPrefix(RealTime, Counts)
+module Reports = C.EventPrefix(Seconds, Counts)
 
 module ReportObserver = C.Observe(Reports)
 
-define report_sum(until : Real, history : D.List[C.Event[Real, Int]]) : Int !{} =
-    D.fold_left[C.Event[Real, Int], Int](add, 0, history)
+# The times at two readings of the presentation clock, or the problem with
+# the first reading that the clock refuses.
+define pair(s : Real, t : Real) : D.Result[K.Problem, Seconds.Time * Seconds.Time] !{} =
+    let first <- Seconds.at(s)
+    let second <- Seconds.at(t)
+    case (first, second)
+        (D.Ok(a), D.Ok(b)) =>
+            return D.Ok((a, b))
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
+
+# An event that occurred and became available at two readings.
+define event[A : Type](occurred : Real, available : Real, value : A) : D.Result[K.Problem, C.Event[Seconds.Time, A]] !{} =
+    let times <- pair(occurred, available)
+    case times
+        D.Ok((o, a)) =>
+            return D.Ok({occurred = o, available = a, value = value})
+        D.Err(problem) =>
+            return D.Err(problem)
+
+define one[A : Type](first : D.Result[K.Problem, C.Event[Seconds.Time, A]]) : D.Result[K.Problem, D.List[C.Event[Seconds.Time, A]]] !{} =
+    case first
+        D.Ok(a) =>
+            return D.Ok(D.Cons(a, D.Nil))
+        D.Err(problem) =>
+            return D.Err(problem)
+
+define two[A : Type](first : D.Result[K.Problem, C.Event[Seconds.Time, A]], second : D.Result[K.Problem, C.Event[Seconds.Time, A]]) : D.Result[K.Problem, D.List[C.Event[Seconds.Time, A]]] !{} =
+    case (first, second)
+        (D.Ok(a), D.Ok(b)) =>
+            return D.Ok(D.Cons(a, D.Cons(b, D.Nil)))
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
+
+# Whether a count was computed and equals the expected one.
+define counted(outcome : D.Result[K.Problem, Int], expected : Int) : Bool !{} =
+    case outcome
+        D.Ok(n) =>
+            return n == expected
+        D.Err(_) =>
+            return false
+
+# Whether a quantity was computed and equals the expected one.
+define measured(outcome : D.Result[K.Problem, Real], expected : Real) : Bool !{} =
+    case outcome
+        D.Ok(x) =>
+            return x == expected
+        D.Err(_) =>
+            return false
+
+define report_sum(until : Seconds.Time, history : D.List[C.Event[Seconds.Time, Int]]) : Int !{} =
+    D.fold_left[C.Event[Seconds.Time, Int], Int](add, 0, history)
 where
-    define add(total : Int, event : C.Event[Real, Int]) : Int !{} =
+    define add(total : Int, event : C.Event[Seconds.Time, Int]) : Int !{} =
         return total + event.value
 
-define reports() : D.List[C.Event[Real, Int]] !{} =
-    return D.Cons({occurred = 0.0, available = 2.0, value = 10}, D.Cons({occurred = 1.0, available = 1.0, value = 1}, D.Nil))
+define reports() : D.Result[K.Problem, D.List[C.Event[Seconds.Time, Int]]] !{} =
+    let late <- event[Int](0.0, 2.0, 10)
+    let early <- event[Int](1.0, 1.0, 1)
+    two[Int](late, early)
 
-define available_reports(at : Real) : Int !{} =
+define available_reports(at : Real) : D.Result[K.Problem, Int] !{} =
     let history <- reports()
-    ReportObserver.at[Int](report_sum, at, history)
+    let through <- Seconds.at(at)
+    case (history, through)
+        (D.Ok(h), D.Ok(t)) =>
+            let total <- ReportObserver.at[Int](report_sum, t, h)
+            return D.Ok(total)
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
 
-record Signal { rate : Real, duration : Real }
+define earlier_time(s : Seconds.Time, t : Seconds.Time) : Seconds.Time !{} =
+    let first <- Seconds.before(s, t)
+    if first then
+        return s
+    else
+        return t
+
+# A signal of constant rate from its start to its stop, two times on the
+# presentation clock.
+record Signal { rate : Real, start : Seconds.Time, stop : Seconds.Time }
 
 module Signals : C.HistoryCut
-    export family Time : Type = Real
+    export family Time : Type = Seconds.Time
     export family History : Type = Signal
 
     export define earlier(s : Time, t : Time) : Time !{} =
         earlier_time(s, t)
 
     export define restrict(through : Time, signal : History) : History !{} =
-        let duration <- earlier_time(through, signal.duration)
-        return {rate = signal.rate, duration = duration}
+        let stop <- earlier_time(through, signal.stop)
+        return {rate = signal.rate, start = signal.start, stop = stop}
 
 module SignalObserver = C.Observe(Signals)
 
-define integrate_signal(at : Real, signal : Signal) : Real !{} =
-    return signal.rate * signal.duration
+define integrate_signal(at : Seconds.Time, signal : Signal) : Real !{} =
+    let duration <- Seconds.seconds(signal.start, signal.stop)
+    return signal.rate * duration
 
-define signal_integral(at : Real) : Real !{} =
-    SignalObserver.at[Real](integrate_signal, at, {rate = 3.0, duration = 2.0})
+# The signal of rate 3 from time 0 to the given stop.
+define signal(stop : Real) : D.Result[K.Problem, Signal] !{} =
+    let times <- pair(0.0, stop)
+    case times
+        D.Ok((a, b)) =>
+            return D.Ok({rate = 3.0, start = a, stop = b})
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define early_report(history : D.List[C.Event[Real, Int]]) : Bool !{} =
+define signal_integral(at : Real) : D.Result[K.Problem, Real] !{} =
+    let lasting <- signal(2.0)
+    let through <- Seconds.at(at)
+    case (lasting, through)
+        (D.Ok(x), D.Ok(t)) =>
+            let total <- SignalObserver.at[Real](integrate_signal, t, x)
+            return D.Ok(total)
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
+
+define early_report(history : D.List[C.Event[Seconds.Time, Int]]) : Bool !{} =
     case history
         D.Cons(event, D.Nil) =>
-            return event.occurred == 1.0 && event.available == 1.0 && event.value == 1
+            let occurred <- Seconds.reading(event.occurred)
+            let available <- Seconds.reading(event.available)
+            return occurred == 1.0 && available == 1.0 && event.value == 1
         _ =>
             return false
 
 define report_cuts() : Bool !{} =
     let history <- reports()
-    let early <- Reports.restrict(1.0, history)
-    let late <- Reports.restrict(2.0, history)
-    let early_then_late <- Reports.restrict(2.0, early)
-    let late_then_early <- Reports.restrict(1.0, late)
-    let forward <- early_report(early_then_late)
-    let backward <- early_report(late_then_early)
-    return forward && backward
+    let times <- pair(1.0, 2.0)
+    case (history, times)
+        (D.Ok(h), D.Ok((one, two))) =>
+            let early <- Reports.restrict(one, h)
+            let late <- Reports.restrict(two, h)
+            let early_then_late <- Reports.restrict(two, early)
+            let late_then_early <- Reports.restrict(one, late)
+            let forward <- early_report(early_then_late)
+            let backward <- early_report(late_then_early)
+            return forward && backward
+        _ =>
+            return false
 
 # Whether two cuts of the reports keep the same reports as one cut at the
 # earlier time.
 define reports_nest(s : Real, t : Real) : Bool !{} =
     let history <- reports()
-    let inner <- Reports.restrict(t, history)
-    let twice <- Reports.restrict(s, inner)
-    let at <- Reports.earlier(s, t)
-    let once <- Reports.restrict(at, history)
-    let a <- report_sum(at, twice)
-    let b <- report_sum(at, once)
-    let m <- D.length[C.Event[Real, Int]](twice)
-    let k <- D.length[C.Event[Real, Int]](once)
-    return a == b && m == k
+    let times <- pair(s, t)
+    case (history, times)
+        (D.Ok(h), D.Ok((first, second))) =>
+            let inner <- Reports.restrict(second, h)
+            let twice <- Reports.restrict(first, inner)
+            let at <- Reports.earlier(first, second)
+            let once <- Reports.restrict(at, h)
+            let a <- report_sum(at, twice)
+            let b <- report_sum(at, once)
+            let m <- D.length[C.Event[Seconds.Time, Int]](twice)
+            let k <- D.length[C.Event[Seconds.Time, Int]](once)
+            return a == b && m == k
+        _ =>
+            return false
 
 # Whether two cuts of a signal keep the signal of one cut at the earlier time.
 define signals_nest(s : Real, t : Real, duration : Real) : Bool !{} =
-    let signal : Signal = {rate = 3.0, duration = duration}
-    let inner <- Signals.restrict(t, signal)
-    let twice <- Signals.restrict(s, inner)
-    let at <- Signals.earlier(s, t)
-    let once <- Signals.restrict(at, signal)
-    return twice.duration == once.duration && twice.rate == once.rate
+    let lasting <- signal(duration)
+    let times <- pair(s, t)
+    case (lasting, times)
+        (D.Ok(x), D.Ok((first, second))) =>
+            let inner <- Signals.restrict(second, x)
+            let twice <- Signals.restrict(first, inner)
+            let at <- Signals.earlier(first, second)
+            let once <- Signals.restrict(at, x)
+            let a <- Seconds.reading(twice.stop)
+            let b <- Seconds.reading(once.stop)
+            return a == b && twice.rate == once.rate
+        _ =>
+            return false
 
 define signal_cuts() : Bool !{} =
-    let signal : Signal = {rate = 3.0, duration = 2.0}
-    let early <- Signals.restrict(0.5, signal)
-    let late <- Signals.restrict(3.0, signal)
-    let early_then_late <- Signals.restrict(3.0, early)
-    let late_then_early <- Signals.restrict(0.5, late)
-    let forward = early_then_late.duration == early.duration && early_then_late.rate == signal.rate
-    let backward = late_then_early.duration == early.duration && late_then_early.rate == signal.rate
-    return forward && backward
+    let lasting <- signal(2.0)
+    let times <- pair(0.5, 3.0)
+    case (lasting, times)
+        (D.Ok(x), D.Ok((half, three))) =>
+            let early <- Signals.restrict(half, x)
+            let late <- Signals.restrict(three, x)
+            let early_then_late <- Signals.restrict(three, early)
+            let late_then_early <- Signals.restrict(half, late)
+            let cut <- Seconds.reading(early.stop)
+            let a <- Seconds.reading(early_then_late.stop)
+            let b <- Seconds.reading(late_then_early.stop)
+            let forward = a == cut && early_then_late.rate == x.rate
+            let backward = b == cut && late_then_early.rate == x.rate
+            return forward && backward
+        _ =>
+            return false
 
 family Picture : Type deriving (Eq)
     constructor Scene : Picture
@@ -155,7 +281,7 @@ program glance(gaze : Int) : Trial -> Trial
     return gaze
 
 # The gaze, and then the time that passes before the next picture is
-# available: uniform up to one unit after a near gaze and up to three
+# available: uniform up to one second after a near gaze and up to three
 # after a far one.
 program look(gaze : Int, elapsed : Real) : Trial -> Trial
     observe gaze <- Categorical(probs=[0.75, 0.25])
@@ -173,17 +299,17 @@ define weigh_look(gaze : Int, elapsed : Real) : Int * LogWeight !{} =
 
 # The viewer reads the admitted inputs: a scene alone gives the law of the
 # gaze, and a scene followed by a frame gives the joint density of the gaze
-# and of the time between their availabilities. A record that does not fit
-# its inputs has probability zero.
+# and of the seconds between their availabilities. A record that does not
+# fit its inputs has probability zero.
 module Viewer : F.TimedModel
-    export family Time : Type = Real
+    export family Time : Type = Seconds.Time
     export family Input : Type = Picture
     export family Record : Type = Viewing
 
-    export define before(s : Real, t : Real) : Bool !{} =
-        return s <= t
+    export define before(s : Seconds.Time, t : Seconds.Time) : Bool !{} =
+        Seconds.before(s, t)
 
-    export define probability(inputs : D.List[C.Event[Real, Picture]], viewing : Viewing) : Real !{} =
+    export define probability(inputs : D.List[C.Event[Seconds.Time, Picture]], viewing : Viewing) : Real !{} =
         case inputs
             D.Cons(seen, D.Nil) =>
                 if seen.value == Scene && not viewing.framed then
@@ -193,7 +319,8 @@ module Viewer : F.TimedModel
                     return 0.0
             D.Cons(seen, D.Cons(next, D.Nil)) =>
                 if seen.value == Scene && next.value == Frame && viewing.framed then
-                    let run <- weigh_look(viewing.gaze, next.available - seen.available)
+                    let elapsed <- Seconds.seconds(seen.available, next.available)
+                    let run <- weigh_look(viewing.gaze, elapsed)
                     return exp(weight_value(run[1]))
                 else
                     return 0.0
@@ -202,29 +329,45 @@ module Viewer : F.TimedModel
 
 module TimedViewer = F.Timed(Viewer)
 
-define scene(occurred : Real, available : Real) : C.Event[Real, Picture] !{} =
-    return {occurred = occurred, available = available, value = Scene}
+define scene(occurred : Real, available : Real) : D.Result[K.Problem, C.Event[Seconds.Time, Picture]] !{} =
+    event[Picture](occurred, available, Scene)
 
-define frame(occurred : Real, available : Real) : C.Event[Real, Picture] !{} =
-    return {occurred = occurred, available = available, value = Frame}
+define frame(occurred : Real, available : Real) : D.Result[K.Problem, C.Event[Seconds.Time, Picture]] !{} =
+    event[Picture](occurred, available, Frame)
 
-define viewed(available : Real, viewing : Viewing) : D.Result[F.ClockProblem, Real] !{} =
+# The probability of a record of the viewer from an origin and its inputs:
+# the outer problem is a reading that the clock refuses, and the inner one
+# inputs that the run does not admit.
+define timed(origin : Real, inputs : D.Result[K.Problem, D.List[C.Event[Seconds.Time, Picture]]], viewing : Viewing) : D.Result[K.Problem, D.Result[F.ClockProblem, Real]] !{} =
+    let start <- Seconds.at(origin)
+    case (start, inputs)
+        (D.Ok(t), D.Ok(events)) =>
+            let outcome <- TimedViewer.probability(t, events, viewing)
+            return D.Ok(outcome)
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
+
+define viewed(available : Real, viewing : Viewing) : D.Result[K.Problem, D.Result[F.ClockProblem, Real]] !{} =
     let first <- scene(0.0, available)
-    TimedViewer.probability(0.0, D.Cons(first, D.Nil), viewing)
+    let inputs <- one[Picture](first)
+    timed(0.0, inputs, viewing)
 
 # The scene at its availability, then the frame, each with its occurrence
 # and availability.
-define framed(shown : Real, ready : Real, occurred : Real, available : Real, gaze : Int) : D.Result[F.ClockProblem, Real] !{} =
+define framed(shown : Real, ready : Real, occurred : Real, available : Real, gaze : Int) : D.Result[K.Problem, D.Result[F.ClockProblem, Real]] !{} =
     let first <- scene(shown, ready)
     let second <- frame(occurred, available)
-    TimedViewer.probability(0.0, D.Cons(first, D.Cons(second, D.Nil)), {gaze = gaze, framed = true})
+    let inputs <- two[Picture](first, second)
+    timed(0.0, inputs, {gaze = gaze, framed = true})
 
 # Whether the result is admitted and has the given probability.
-define holds(outcome : D.Result[F.ClockProblem, Real], expected : Real) : Bool !{} =
+define holds(outcome : D.Result[K.Problem, D.Result[F.ClockProblem, Real]], expected : Real) : Bool !{} =
     case outcome
-        D.Ok(p) =>
+        D.Ok(D.Ok(p)) =>
             return abs(p - expected) <= 1e-15
-        D.Err(_) =>
+        _ =>
             return false
 
 define has(available : Real, gaze : Int, expected : Real) : Bool !{} =
@@ -238,21 +381,22 @@ define frame_at(available : Real, gaze : Int, expected : Real) : Bool !{} =
 define rejected(available : Real, gaze : Int) : Bool !{} =
     let outcome <- viewed(available, {gaze = gaze, framed = false})
     case outcome
-        D.Ok(_) =>
-            return false
-        D.Err(problem) =>
+        D.Ok(D.Err(problem)) =>
             return problem == F.InvalidClock
+        _ =>
+            return false
 
 # The density of the record at a frame available t after the scene, summed
-# over the gaze.
+# over the gaze, or not a number when a reading or the inputs are refused,
+# so that the moments below fail.
 define density(t : Real) : Real !{} =
     let outcome_far <- framed(0.0, 0.0, t, t, 0)
     let outcome_near <- framed(0.0, 0.0, t, t, 1)
     case (outcome_far, outcome_near)
-        (D.Ok(a), D.Ok(b)) =>
+        (D.Ok(D.Ok(a)), D.Ok(D.Ok(b))) =>
             return a + b
         _ =>
-            return 0.0
+            M.nan()
 
 # The total probability and the expected elapsed time, by the midpoint rule
 # on cells of width 1/2 over [0, 3]. The density is constant on each cell,
@@ -263,7 +407,7 @@ define moments() : Real[Fin 2] !{} =
     return [0.5 * sum(values), 0.5 * sum(mids * values)]
 
 # A frame that occurs before the scene is available and becomes available
-# half a unit after it, after a near gaze.
+# half a second after it, after a near gaze.
 define late_frame() : Bool !{} =
     let outcome <- framed(0.0, 1.0, 0.5, 1.5, 1)
     holds(outcome, 0.25)
@@ -277,44 +421,56 @@ define before_the_frame() : Bool !{} =
     let far <- viewed(0.0, {gaze = 0, framed = false})
     let near <- viewed(0.0, {gaze = 1, framed = false})
     case (far, near)
-        (D.Ok(a), D.Ok(b)) =>
+        (D.Ok(D.Ok(a)), D.Ok(D.Ok(b))) =>
             return abs(a + b - 1.0) <= 1e-15
         _ =>
             return false
 
 test "prefix excludes a report until its availability" =
-    expect available_reports(1.0) == 1 exactly
-    expect available_reports(2.0) == 11 exactly
+    expect counted(available_reports(1.0), 1)
+    expect counted(available_reports(2.0), 11)
 
 test "the same process interface restricts a continuous segment" =
-    expect signal_integral(0.5) == 3/2 exactly
-    expect signal_integral(3.0) == 6 exactly
+    expect measured(signal_integral(0.5), 1.5)
+    expect measured(signal_integral(3.0), 6.0)
 
 test "repeated cuts retain the earlier history in both representations" =
     expect report_cuts()
     expect signal_cuts()
 
-module RealOrder = C.Order(RealTime)
+module SecondsOrder = TL.Order(Seconds)
 
-# Times strictly before others: not reflexive, so not a clock for the cuts.
-module StrictTime : C.Clock
+# The failures of the order law at three readings of the presentation clock,
+# or -1 when the clock refuses a reading.
+define presentation_failures(s : Real, t : Real, u : Real) : Int !{} =
+    let first <- pair(s, t)
+    let third <- Seconds.at(u)
+    case (first, third)
+        (D.Ok((a, b)), D.Ok(c)) =>
+            SecondsOrder.failures(a, b, c)
+        _ =>
+            let refused = -1
+            return refused
+
+# Times strictly before others: not reflexive, so not a timeline for the cuts.
+module StrictTime : TL.Timeline
     export family Time : Type = Real
     export define before(s : Real, t : Real) : Bool !{} =
         return s < t
 
-module StrictOrder = C.Order(StrictTime)
+module StrictOrder = TL.Order(StrictTime)
 
 # Three times on a cycle, each before itself and the next: reflexive and
-# total, but not transitive, so not a clock for the cuts either.
-module CyclicTime : C.Clock
+# total, but not transitive, so not a timeline for the cuts either.
+module CyclicTime : TL.Timeline
     export family Time : Type = Int
     export define before(s : Int, t : Int) : Bool !{} =
         return (t - s + 3) % 3 <= 1
 
-module CyclicOrder = C.Order(CyclicTime)
+module CyclicOrder = TL.Order(CyclicTime)
 
-property "real time orders its times as a total preorder" forall (s : Real in [-1, 0, 1/2, 3], t : Real in [-1, 0, 1/2, 3], u : Real in [-1, 0, 1/2, 3]) =
-    expect RealOrder.failures(s, t, u) == 0 exactly
+property "times on the presentation clock are ordered as a total preorder" forall (s : Real in [-1, 0, 1/2, 3], t : Real in [-1, 0, 1/2, 3], u : Real in [-1, 0, 1/2, 3]) =
+    expect presentation_failures(s, t, u) == 0 exactly
 
 test "a strict order of times fails reflexivity at every time" =
     expect StrictOrder.failures(0.0, 1.0, 2.0) == 1 exactly
@@ -353,18 +509,20 @@ test "a report cannot be available before its occurrence" [numbers=float64] =
 test "the viewer reads a frame that occurred before the scene was available" [numbers=float64] =
     expect late_frame()
 
-# Two pictures of the given kinds, the first at 0 and the second half a unit
-# later, read as a record that saw a frame after a near gaze.
+# Two pictures of the given kinds, the first at 0 and the second half a
+# second later, read as a record that saw a frame after a near gaze.
 define pictures(first_value : Picture, second_value : Picture) : Bool !{} =
-    let first : C.Event[Real, Picture] = {occurred = 0.0, available = 0.0, value = first_value}
-    let second : C.Event[Real, Picture] = {occurred = 0.5, available = 0.5, value = second_value}
-    let outcome <- TimedViewer.probability(0.0, D.Cons(first, D.Cons(second, D.Nil)), {gaze = 1, framed = true})
+    let first <- event[Picture](0.0, 0.0, first_value)
+    let second <- event[Picture](0.5, 0.5, second_value)
+    let inputs <- two[Picture](first, second)
+    let outcome <- timed(0.0, inputs, {gaze = 1, framed = true})
     holds(outcome, 0.0)
 
 # A frame alone, read as a record that saw no frame.
 define frame_alone() : Bool !{} =
     let first <- frame(0.0, 0.0)
-    let outcome <- TimedViewer.probability(0.0, D.Cons(first, D.Nil), {gaze = 1, framed = false})
+    let inputs <- one[Picture](first)
+    let outcome <- timed(0.0, inputs, {gaze = 1, framed = false})
     holds(outcome, 0.0)
 
 test "a record that does not fit its inputs has probability zero" [numbers=float64] =
@@ -381,26 +539,36 @@ test "inputs of the wrong kind give probability zero" [numbers=float64] =
 ```
 
 ```qvr
-module RealAdmission = F.Admitted(RealTime)
+module Admission = F.Admitted(Seconds)
 
-define clock_outcome(events : D.List[C.Event[Real, Picture]]) : Int !{} =
-    let outcome <- RealAdmission.admitted[Picture](0.0, events)
-    case outcome
-        D.Err(F.InvalidClock) =>
-            return -1
-        D.Ok(_) =>
-            return 0
+# 0 for admitted inputs, -1 for inputs the run declines, and -2 when the
+# clock refuses one of their readings.
+define clock_outcome(events : D.Result[K.Problem, D.List[C.Event[Seconds.Time, Picture]]]) : Int !{} =
+    let origin <- Seconds.at(0.0)
+    case (origin, events)
+        (D.Ok(t), D.Ok(inputs)) =>
+            let outcome <- Admission.admitted[Picture](t, inputs)
+            case outcome
+                D.Err(F.InvalidClock) =>
+                    let declined = -1
+                    return declined
+                D.Ok(_) =>
+                    let admitted = 0
+                    return admitted
+        _ =>
+            let refused = -2
+            return refused
 
 define one_input(occurred : Real, available : Real) : Int !{} =
     let only <- scene(occurred, available)
-    let outcome <- clock_outcome(D.Cons(only, D.Nil))
-    return outcome
+    let inputs <- one[Picture](only)
+    clock_outcome(inputs)
 
 define two_inputs(first_occurred : Real, first_available : Real, second_occurred : Real, second_available : Real) : Int !{} =
     let first <- scene(first_occurred, first_available)
     let second <- frame(second_occurred, second_available)
-    let outcome <- clock_outcome(D.Cons(first, D.Cons(second, D.Nil)))
-    return outcome
+    let inputs <- two[Picture](first, second)
+    clock_outcome(inputs)
 
 test "inputs in order of availability, each after its occurrence, are admitted" =
     expect two_inputs(0.0, 0.5, 0.5, 1.0) == 0 exactly

@@ -7,9 +7,9 @@ Two cognitive models must share some conventions before the output of one can be
 
 ## Events and availability
 
-An `Event` records when something occurred, when it became available to the model, and what it was. The two times differ, for instance, when a memory of an earlier event is retrieved. `Clock` is the signature of a clock: a type of times and an operation `before` that states whether one time is at or before another, so any ordered set of times can be used. `Payload` is the signature of what events report.
+An `Event` records when something occurred, when it became available to the model, and what it was. The two times differ, for instance, when a memory of an earlier event is retrieved. The times of an event are those of a [`Timeline`](https://github.com/quivers-dev/timeseries/blob/main/packages/clocks/src/clocks/timelines.qvr.md) of the `clocks` package: a type of times and an operation `before` that states whether one time is at or before another. `Payload` is the signature of what events report.
 
-Every instance of `Clock` must order its times as a [total preorder](https://en.wikipedia.org/wiki/Total_preorder), that is, `before` must be reflexive, total, and transitive. `EventPrefix.earlier` and the `Admitted` module of [`cognitive_interface.finite`](cognitive_interface/finite.qvr.md) assume this law. `Order(K)` counts its failures at three times $s$, $t$, and $u$, namely reflexivity at $s$, totality at $s$ and $t$, and transitivity through $s$, $t$, and $u$. A total preorder has no failure at any three times.
+Every instance of `Timeline` must order its times as a [total preorder](https://en.wikipedia.org/wiki/Total_preorder), that is, `before` must be reflexive, total, and transitive. `EventPrefix.earlier` and the `Admitted` module of [`cognitive_interface.finite`](cognitive_interface/finite.qvr.md) assume this law, and the functor `Order` of `clocks.timelines` counts its failures.
 
 The prefix of a history $h$ at time $t$ is the list of its events that are available at $t$,
 
@@ -35,33 +35,11 @@ For a list filtered by availability on a totally ordered clock, a report survive
 
 The equation is the law of the signature. When Quivers loads an instance whose carriers are finite and enumerable, it checks the equation exhaustively, and for an instance over real time it tests the equation at generated times and histories.
 
-`EventPrefix(K, V)` is the instance for lists of events: its histories are lists of events with times of the clock `K` and values of `V`, its restriction is the prefix above, and its `earlier` is the earlier of two times under `K.before`. `Observe` takes any instance of `HistoryCut`, and the `at` operation of the resulting module restricts a history to a time with the instance's restriction and then evaluates the result with the evaluator that the caller passes. The instance determines which fields are available at a time, and whether readouts at different times agree depends on the evaluator. The next block declares the signatures, `Order`, the instance for events, and `Observe`.
+`EventPrefix(K, V)` is the instance for lists of events: its histories are lists of events with times of the clock `K` and values of `V`, its restriction is the prefix above, and its `earlier` is the earlier of two times under `K.before`. `Observe` takes any instance of `HistoryCut`, and the `at` operation of the resulting module restricts a history to a time with the instance's restriction and then evaluates the result with the evaluator that the caller passes. The instance determines which fields are available at a time, and whether readouts at different times agree depends on the evaluator. The next block declares the signatures, the instance for events, and `Observe`.
 
 ```qvr
+import clocks.timelines as TL
 import std.data as D
-
-#! A type of times and whether one time is at or before another. Every
-#! instance must order its times as a total preorder: `before` is
-#! reflexive, total and transitive, which `EventPrefix.earlier` and
-#! `finite.Admitted` assume. `Order(K)` counts the failures of the law.
-export signature Clock
-    family Time : Type
-    define before(s : Time, t : Time) : Bool !{}
-
-#! The failures of the order law of a clock at three times: reflexivity at
-#! s, totality at s and t, and transitivity through s, t and u. A total
-#! preorder has none at any three times.
-export module Order(K : Clock)
-    export define failures(s : K.Time, t : K.Time, u : K.Time) : Int !{} =
-        let same <- K.before(s, s)
-        let forward <- K.before(s, t)
-        let backward <- K.before(t, s)
-        let onward <- K.before(t, u)
-        let through <- K.before(s, u)
-        let reflexive = select(same, 0, 1)
-        let total = select(forward || backward, 0, 1)
-        let transitive = select(forward && onward && not through, 1, 0)
-        return reflexive + total + transitive
 
 #! What an event reports.
 export signature Payload
@@ -78,7 +56,7 @@ export signature HistoryCut
         cut_twice : restrict(s, restrict(t, h)) = restrict(earlier(s, t), h)
 
 #! Lists of events, cut to the events available by a time, in order.
-export module EventPrefix(K : Clock, V : Payload) : HistoryCut
+export module EventPrefix(K : TL.Timeline, V : Payload) : HistoryCut
     export family Time : Type = K.Time
     export family History : Type = D.List[Event[K.Time, V.Value]]
 

@@ -18,6 +18,9 @@ import std.weights as Weights
 import std.data as D
 import std.statespace as SS
 import memory_mechanisms.association as A
+import memory_mechanisms.racing as Race
+import chronometry.laws as Laws
+import observation as O
 
 object Trial : FinSet 1
 object History : FinSet 8
@@ -214,8 +217,6 @@ test "channel commands against the closed forms of the channel solution" [number
 The derivation of single-trial learning gives a further conditional readout. Assume zero starting means, negligible retention loss and drift across the channel–feedback–channel triplet (a retention coefficient of one and a drift of zero in the equality), a common signed error $e$, and a common Kalman gain $K$. The predicted change is then $K e\,\gamma_t\cdot\psi_{t+1}$, where the responsibility $\gamma_t$ for updating on the feedback trial and the predicted context $\psi_{t+1}$ on the second channel trial are separate inputs. Their overlap captures the contrast in cue consistency conditional on those vectors, but generating the vectors requires a model of inference ([Heald et al., 2021, SI §5.3, Eqs. S59–S60](https://doi.org/10.1038/s41586-021-04129-3)).
 
 ```qvr
-object Context : FinSet 2
-
 # One exposure trial between two channel trials, with zero starting means,
 # a = 1, d = 0, a common variance and so a common Kalman gain, feedback .3,
 # and the exposure cue 0. The responsibilities come from a program that
@@ -498,49 +499,103 @@ define joint(cue : Instance, winner : Int, bin : Int) : Real !{} =
     let run <- weighed(r, scale, winner, e[min(bin, 4)], e[min(bin + 1, 4)], select(bin == 4, 1, 2))
     return exp(weight_value(run[1]))
 
-# The race itself: the winner's finishing density times the survival of
-# every other clock, integrated over the bin. It is integrated here by
-# quadrature, since a race of declared clocks belongs to the chronometry
-# package, which has no published version that a manifest can name.
-define survival(scale : Real, t : Real) : Real !{} =
-    return exp(-(t / scale) * (t / scale))
+# The race itself, as a race of declared clocks of memory_mechanisms.racing:
+# the algorithm's Weibull clock of scale 1.2 at position 0, then one Weibull
+# clock of scale 1.5 for each of the n eligible instances, all of shape 2.
+define instance_clocks(n : Int) : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
+    let instance <- Race.clock(Laws.WeibullLaw, {shape = 2.0, scale = 1.5})
+    case instance
+        D.Ok(law) =>
+            let laws <- D.replicate[Sampleable[Real]](n, law)
+            return D.Ok(laws)
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define density(scale : Real, t : Real) : Real !{} =
-    return exp(weight_value(log_prob(Weibull(scale=scale, concentration=2.0), t)))
+define race_clocks(n : Int) : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
+    let algorithm <- Race.clock(Laws.WeibullLaw, {shape = 2.0, scale = 1.2})
+    let instances <- instance_clocks(n)
+    case (algorithm, instances)
+        (D.Ok(law), D.Ok(rest)) =>
+            return D.Ok(D.Cons(law, rest))
+        (D.Err(problem), _) =>
+            return D.Err(problem)
+        (_, D.Err(problem)) =>
+            return D.Err(problem)
 
-define finishing(n : Real, winner : Int, t : Real) : Real !{} =
-    let fa <- density(1.2, t)
-    let fm <- density(1.5, t)
-    let sa <- survival(1.2, t)
-    let sm <- survival(1.5, t)
-    return select(winner == 0, fa * exp(n * log(sm)), n * fm * exp((n - 1.0) * log(sm)) * sa)
+# The probability that one of the clocks at the given positions finishes
+# first within (lower, upper].
+define class_mass(laws : D.List[Sampleable[Real]], positions : D.List[Int], lower : Real, upper : Real) : D.Result[O.Problem, Real] !{} =
+    D.fold_left[Int, D.Result[O.Problem, Real]](add, D.Ok(0.0), positions)
+where
+    define add(total : D.Result[O.Problem, Real], position : Int) : D.Result[O.Problem, Real] !{} =
+        let term <- Race.finishing[24](laws, position, lower, upper)
+        case (total, term)
+            (D.Ok(sum), D.Ok(mass)) =>
+                return D.Ok(sum + mass)
+            (D.Err(problem), _) =>
+                return D.Err(problem)
+            (_, D.Err(problem)) =>
+                return D.Err(problem)
 
-define raced(cue : Instance, winner : Int, bin : Int) : Real !{} =
+# The probability that the winner's class finishes first within a bin: the
+# algorithm is clock 0, and the memory class wins when any of clocks 1 to n
+# does.
+define raced(cue : Instance, winner : Int, bin : Int) : D.Result[O.Problem, Real] !{} =
     let n <- eligible(cue)
     let e <- edges()
-    let rule = gauss_legendre(size=24)
-    let half = 0.5 * (e[bin + 1] - e[bin])
-    let nodes = half * rule.nodes + 0.5 * (e[bin] + e[bin + 1])
-    let values <- traverse(nodes, t -> finishing(n, winner, t))
-    return half * sum(rule.weights * values)
+    let count = int(n)
+    let race <- race_clocks(count)
+    case race
+        D.Ok(laws) =>
+            if winner == 0 then
+                let algorithm <- D.range(0, 1)
+                class_mass(laws, algorithm, e[bin], e[bin + 1])
+            else
+                let memories <- D.range(1, count + 1)
+                class_mass(laws, memories, e[bin], e[bin + 1])
+        D.Err(problem) =>
+            return D.Err(problem)
 
 # Retrieval alone: the probability that the fastest of n instances finishes
-# by x.
-define retrieved(n : Real, x : Real) : Real !{} =
-    let rule = gauss_legendre(size=24)
-    let nodes = 0.5 * x * rule.nodes + 0.5 * x
-    let values <- traverse(nodes, t -> instances(n, t))
-    return 0.5 * x * sum(rule.weights * values)
+# by x, one minus the probability that none of their clocks has finished.
+define retrieved(n : Real, x : Real) : D.Result[O.Problem, Real] !{} =
+    let instances <- instance_clocks(int(n))
+    case instances
+        D.Ok(laws) =>
+            let left <- Race.unfinished(laws, x)
+            case left
+                D.Ok(p) =>
+                    return D.Ok(1.0 - p)
+                D.Err(problem) =>
+                    return D.Err(problem)
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define instances(n : Real, t : Real) : Real !{} =
-    let fm <- density(1.5, t)
-    let sm <- survival(1.5, t)
-    return n * fm * exp((n - 1.0) * log(sm))
-
-define unfinished(cue : Instance) : Real !{} =
+# The probability that no clock of the race has finished by the deadline of 2.
+define unfinished(cue : Instance) : D.Result[O.Problem, Real] !{} =
     let n <- eligible(cue)
-    let scale <- fastest(n)
-    survival(scale, 2.0)
+    let race <- race_clocks(int(n))
+    case race
+        D.Ok(laws) =>
+            Race.unfinished(laws, 2.0)
+        D.Err(problem) =>
+            return D.Err(problem)
+
+# Whether a race gave a probability within 1e-12 of the expected one.
+define close(outcome : D.Result[O.Problem, Real], expected : Real) : Bool !{} =
+    case outcome
+        D.Ok(p) =>
+            return abs(p - expected) <= 1e-12
+        D.Err(_) =>
+            return false
+
+# Whether two races gave probabilities within 1e-12 of each other.
+define agree(first : D.Result[O.Problem, Real], second : D.Result[O.Problem, Real]) : Bool !{} =
+    case (first, second)
+        (D.Ok(p), D.Ok(q)) =>
+            return abs(p - q) <= 1e-12
+        _ =>
+            return false
 
 define probe() : Instance !{} =
     return {item = "dog", goal = "lexical"}
@@ -556,32 +611,32 @@ define probe_joint(winner : Int, bin : Int) : Real !{} =
     let cue <- probe()
     joint(cue, winner, bin)
 
-define probe_raced(winner : Int, bin : Int) : Real !{} =
+define probe_raced(winner : Int, bin : Int) : D.Result[O.Problem, Real] !{} =
     let cue <- probe()
     raced(cue, winner, bin)
 
-define probe_unfinished() : Real !{} =
+define probe_unfinished() : D.Result[O.Problem, Real] !{} =
     let cue <- probe()
     unfinished(cue)
 
-define contracted(c : Real, n : Real) : Real !{} =
+define contracted(c : Real, n : Real) : D.Result[O.Problem, Real] !{} =
     retrieved(c * n, 0.7 * exp(-0.5 * log(c)))
 
 test "pool counts the instances of the attended item and goal" =
     expect probe_counts() == [3.0, 5.0] exactly
 
 property "the rate-proportional winner and the binned minimum are the integrated race" [numbers=float64] forall (winner : Int in [0, 1], bin : Int in [0, 1, 2, 3]) =
-    expect probe_joint(winner, bin) == probe_raced(winner, bin) within 1e-12
+    expect close(probe_raced(winner, bin), probe_joint(winner, bin))
 
 test "the joint readout against the closed form of Appendix A" [numbers=float64] =
     expect probe_joint(0, 1) == 0.12029988145141371304 within 1e-12
     expect probe_joint(0, 3) == 0.044975177136633411028 within 1e-12
     expect probe_joint(1, 0) == 0.10968680947178270526 within 1e-12
     expect probe_joint(1, 2) == 0.23032194259888032655 within 1e-12
-    expect probe_unfinished() == 0.0003001851487690368332 within 1e-12
+    expect close(probe_unfinished(), 0.0003001851487690368332)
 
 property "multiplying the instances by c contracts retrieval times by c^(-1/k)" [numbers=float64] forall (c : Real in [2.0, 4.0], n : Real in [1.0, 3.0]) =
-    expect contracted(c, n) == retrieved(n, 0.7) within 1e-12
+    expect agree(contracted(c, n), retrieved(n, 0.7))
 ```
 
 When only the identical Weibull retrieval clocks race, multiplying $n$ by a factor contracts the entire distribution of durations by that factor raised to the power $-1/k$. Appendix A also proposes a broader asymptotic power law, for which a positive lower endpoint alone is insufficient. If a parent distribution has $F(t)=\exp(-1/t)$ near zero, then $1-(1-F(t))^n=p$ for fixed $p$ implies that $t$ is of order $1/\log n$. The exact survival identity holds for this example, while the exact Weibull scaling does not.

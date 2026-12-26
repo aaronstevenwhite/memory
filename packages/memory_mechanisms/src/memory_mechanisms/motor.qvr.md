@@ -19,7 +19,7 @@ The type checker establishes that the states, retentions, and sensitivities have
 
 A `Trial` gives the perturbation and whether the trial is clamped. `Schedule(M)` runs a realization `M` on a fixed schedule: its `adapt` is a scan from the initial states, computing the error of each trial from the states before it. Row $k$ of its result holds the states after trial $k$. The compensation expressed on a trial is thus the expression of the previous row, or of the initial states on the first trial. On a clamped trial the perturbation is ignored. `Schedule(M).outputs` returns the compensation expressed on each trial. Since the states are real vectors, which no finite alphabet enumerates, the recurrence is stated as a scan. The scan is deterministic, and the module states no schedule whose states are noisy.
 
-A schedule that depends on the responses, such as one that ends when compensation reaches a criterion, cannot be given as a fixed vector of trials, and is a task for [`interaction.runs`](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/interaction/src/interaction/runs.qvr.md).
+A schedule that depends on the responses, such as one that ends when compensation reaches a criterion, cannot be given as a fixed vector of trials, and is a task for [`interaction.runs`](../../../interaction/src/interaction/runs.qvr.md).
 
 The block below defines `Adaptation`, `Parallel`, `Cascade`, `Trial`, and `Schedule`.
 
@@ -145,7 +145,7 @@ The update gives the same output trajectory as the source model, with probabilit
 
 A further exact equivalence holds for $B_f\ne 0$. Let $r=B_s/B_f$ and $z=x_s-rx_f$. Then $z'=A_sz+r(A_s-A_f)x_f$ and $y=(1+r)x_f+z$. The fast state still reads the teaching error directly, while the translated state $z$ reads the fast state and has no direct error term. This is the cascade realization of the same input-output law, which `Cascade` implements and a property in the [examples](#example) checks against `Parallel`.
 
-No translation that keeps only $y$ preserves the outputs, even when every later trial is clamped. The states $(-1,1)$ and $(0,0)$ both express zero and then express distinct outputs if $A_s\ne A_f$. The workspace's [experiments example](https://github.com/aaronstevenwhite/human-memory/blob/main/examples/memory_examples/src/memory_examples/experiments.qvr.md) begins a response-contingent clamp schedule from the former pair and stops at the first observed rebound. The first test of the [example](#example) on this page uses the coefficients that the source reports for the parallel model in the legend of Figure 3, where they are labelled $A_1$, $B_1$, $A_2$, and $B_2$.
+No translation that keeps only $y$ preserves the outputs, even when every later trial is clamped. The states $(-1,1)$ and $(0,0)$ both express zero and then express distinct outputs if $A_s\ne A_f$. The workspace's [experiments example](https://github.com/aaronstevenwhite/human-memory/blob/v0.1.0/examples/memory_examples/src/memory_examples/experiments.qvr.md) begins a response-contingent clamp schedule from the former pair and stops at the first observed rebound. The first test of the [example](#example) on this page uses the coefficients that the source reports for the parallel model in the legend of Figure 3, where they are labelled $A_1$, $B_1$, $A_2$, and $B_2$.
 
 ## References
 

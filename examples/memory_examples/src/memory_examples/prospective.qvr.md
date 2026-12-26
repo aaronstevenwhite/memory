@@ -20,8 +20,12 @@ The test gives all twelve probabilities for the four kinds of trial, with $P = 1
 ```qvr
 import std.weights as Weights
 import std.math as M
+import std.data as D
 import interaction as I
 import memory_mechanisms.choice as C
+import memory_mechanisms.racing as Race
+import chronometry as T
+import observation as O
 
 object Trial : FinSet 1
 object Gate : FinSet 2
@@ -136,7 +140,7 @@ Two details of the source bear on the translation. First, the author-uploaded te
 
 ## Horn et al. 2011
 
-The multinomial processing tree (MPT) of Horn et al. shares the preparation and target-detection parameters across the color-detection branches. Summing the branch products gives the intention masses $P[M_1+(1-M_1)g]$ on target trials and $P(1-M_2)g$ on nontarget trials. Given no intention response, a match report has probability $C_1+(1-C_1)c$ when the colors match and $(1-C_2)c$ when they differ. These are the parameter translations in the [prospective memory example](https://github.com/aaronstevenwhite/human-memory/blob/main/examples/memory_examples/src/memory_examples/prospective.qvr.md), whose test checks the twelve cell probabilities at one illustrative parameter vector and fits no data.
+The multinomial processing tree (MPT) of Horn et al. shares the preparation and target-detection parameters across the color-detection branches. Summing the branch products gives the intention masses $P[M_1+(1-M_1)g]$ on target trials and $P(1-M_2)g$ on nontarget trials. Given no intention response, a match report has probability $C_1+(1-C_1)c$ when the colors match and $(1-C_2)c$ when they differ. These are the parameter translations in the [prospective memory example](prospective.qvr.md), whose test checks the twelve cell probabilities at one illustrative parameter vector and fits no data.
 
 For the constrained fit, set $M_1=M_2$ and the two guessing rates to the values that the study uses. This preserves the three coded cells for each input type, including those of Experiments 2A and 2B after the projection onto coded categories. A difference in response instructions can also affect timing and whether two responses occur, and these observables cannot be recovered from the three-way projection ([Horn et al., 2011, Fig. 1 and appendix](https://doi.org/10.1027/1618-3169/a000091); [Blondelle et al., 2024](https://doi.org/10.5334/joc.367)).
 
@@ -246,10 +250,6 @@ $$
 The mass of winner $j$ with observed latency in $(l,u]$ is the integral of $F'_j(t)\prod_{k\ne j}(1-F_k(t))$ over $(l-t_0,u-t_0]\cap(0,\infty)$. A finite deadline at decision time $d$ leaves the mass $\prod_j(1-F_j(d))$. Without a deadline, the corresponding mass of trials on which no clock finishes is $\prod_j\Phi(-v_j/s_j)$ for the raw Gaussian clocks. If the observable is conditional on a finite response, divide its finite bins by one minus that mass. Conditioning each clock separately on a positive rate would give a different law.
 
 ```qvr
-# The race of declared clocks belongs to the chronometry package, which has
-# no published version that a manifest can name; the clock and its race are
-# therefore written here, and the race is integrated by quadrature.
-#
 # A ballistic clock with threshold b, start range A and Gaussian rate of
 # mean v and standard deviation s. Its law is defective: with probability
 # Phi(-v / s) the clock never finishes.
@@ -267,87 +267,133 @@ distribution Ballistic(threshold : Real, range : Real, mean : Real, sd : Real) [
         let finished <- reached(threshold, range, mean, sd, t)
         return log(1.0 - finished)
 
+# F(t), written with the upper normal tails so that no term cancels against
+# the leading 1 when F(t) is small.
 define reached(b : Real, a : Real, v : Real, s : Real, t : Real) : Real !{} =
     let pi <- M.pi()
     let low = (b - a - t * v) / (t * s)
     let high = (b - t * v) / (t * s)
     let bump = 1.0 / sqrt(2.0 * pi)
-    return 1.0 + ((b - a - t * v) * ndtr(low) - (b - t * v) * ndtr(high) + t * s * bump * (exp(-0.5 * low * low) - exp(-0.5 * high * high))) / a
+    return ((b - t * v) * ndtr(-high) - (b - a - t * v) * ndtr(-low) + t * s * bump * (exp(-0.5 * low * low) - exp(-0.5 * high * high))) / a
 
-# The log density (row 0) and the log survival (row 1) of one clock at each
-# of 32 decision times.
-define curves(b : Real, range : Real, v : Real, s : Real, times : Real[Fin 32]) : Real[Fin 2, Fin 32] !{} =
-    let density <- traverse(times, t -> Ballistic.log_density(b, range, v, s, t))
-    let survival <- traverse(times, t -> Ballistic.log_ccdf(b, range, v, s, t))
-    return for p : Fin 2, i : Fin 32. select(p == 0, density[i], survival[i])
+#! The ballistic clock as a latency law of chronometry. Its parameters are
+#! valid when the start range and the rate deviation are positive, the
+#! threshold lies above every start point, and the mean rate is finite.
+module BallisticLaw : T.LatencyLaw
+    record Parameters {threshold : Real, range : Real, mean : Real, sd : Real}
+    export family Params : Type = Parameters
+    export define law(p : Params) : Sampleable[Real] !{} =
+        return Ballistic(threshold=p.threshold, range=p.range, mean=p.mean, sd=p.sd)
+    export define valid(p : Params) : Bool !{} =
+        let finite <- M.finite(p.mean)
+        return p.range > 0.0 && p.threshold > p.range && p.sd > 0.0 && finite
 
-# The mass of each winner with observed latency in (lo, hi], after the
-# shift: clock j finishes first at decision time t with its density times
-# the survival of every other clock. Each row of `clocks` holds b, v and s.
-define won[n : Nat](clocks : Real[Fin n, Fin 3], range : Real, shift : Real, lo : Real, hi : Real) : Real[Fin n] !{} =
-    let start = max(lo - shift, 0.0)
-    let stop = hi - shift
-    let rule = gauss_legendre(size=32)
-    let half = 0.5 * (stop - start)
-    let nodes = half * rule.nodes + 0.5 * (start + stop)
-    let c <- traverse(for k : Fin n. k, k -> curves(clocks[k, 0], range, clocks[k, 1], clocks[k, 2], nodes))
-    let values = for j : Fin n, i : Fin 32. exp(c[j, 0, i] + sum over k : Fin n. select(k == j, 0.0, c[k, 1, i]))
-    return for j : Fin n. half * sum over i : Fin 32. rule.weights[i] * values[j, i]
+# The race of the ballistic clocks whose rows hold b, v and s, with a common
+# start range.
+define ballistic_race[n : Nat](clocks : Real[Fin n, Fin 3], range : Real) : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
+    let none : D.List[Sampleable[Real]] = D.Nil
+    let rows = for k : Fin n. 1
+    let count = sum(rows)
+    let positions <- D.range(0, count)
+    let last <- D.fold_left[Int, D.Result[O.Problem, D.List[Sampleable[Real]]]](add, D.Ok(none), positions)
+    case last
+        D.Ok(reversed) =>
+            let laws <- D.reverse[Sampleable[Real]](reversed)
+            return D.Ok(laws)
+        D.Err(problem) =>
+            return D.Err(problem)
+where
+    define add(sofar : D.Result[O.Problem, D.List[Sampleable[Real]]], k : Int) : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
+        let made <- Race.clock(BallisticLaw, {threshold = clocks[k, 0], range = range, mean = clocks[k, 1], sd = clocks[k, 2]})
+        case (sofar, made)
+            (D.Ok(laws), D.Ok(law)) =>
+                return D.Ok(D.Cons(law, laws))
+            (D.Err(problem), _) =>
+                return D.Err(problem)
+            (_, D.Err(problem)) =>
+                return D.Err(problem)
 
-# The probability that no clock has finished by observed time x.
-define waiting[n : Nat](clocks : Real[Fin n, Fin 3], range : Real, shift : Real, x : Real) : Real !{} =
+# The mass of a winner with observed latency in (lo, hi]: the race of
+# memory_mechanisms.racing over the decision times, which the shift
+# separates from the observed ones.
+define won(laws : D.List[Sampleable[Real]], winner : Int, shift : Real, lo : Real, hi : Real) : D.Result[O.Problem, Real] !{} =
+    Race.finishing[32](laws, winner, max(lo - shift, 0.0), hi - shift)
+
+# The probability that no clock has finished by observed time x. No clock
+# can have finished before the shift.
+define waiting(laws : D.List[Sampleable[Real]], shift : Real, x : Real) : D.Result[O.Problem, Real] !{} =
     if x <= shift then
-        return 1.0
+        return D.Ok(1.0)
     else
-        let s <- traverse(for k : Fin n. k, k -> Ballistic.log_ccdf(clocks[k, 0], range, clocks[k, 1], clocks[k, 2], x - shift))
-        return exp(sum(s))
+        Race.unfinished(laws, x - shift)
+
+# Whether a race gave a probability within 1e-12 of the expected one.
+define close(outcome : D.Result[O.Problem, Real], expected : Real) : Bool !{} =
+    case outcome
+        D.Ok(p) =>
+            return abs(p - expected) <= 1e-12
+        D.Err(_) =>
+            return false
 
 # The focal cell of Experiment 1: A = .34, t0 = .13, and (B, v, s) for the
 # prospective, word and nonword clocks, with b = B + A.
-define focal() : Real[Fin 3, Fin 3] !{} =
+define focal() : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
     let c : Real[Fin 3, Fin 3] = [[1.45, 2.48, 0.39], [1.64, 0.49, 1.49], [1.53, -1.56, 1.08]]
-    return c
+    ballistic_race[3](c, 0.34)
 
-define focal_bin(clocks : Real[Fin 3, Fin 3], lo : Real, hi : Real) : Real[Fin 3] !{} =
-    won[3](clocks, 0.34, 0.13, lo, hi)
+define focal_edges() : Real[Fin 5] !{} =
+    return [0.0, 0.3, 0.5, 0.8, 1.2]
 
 # The finite readout: one cell per winner and latency bin, and one for no
 # response by the deadline at the last edge.
-define focal_cells() : Real[Fin 13] !{} =
-    let clocks <- focal()
-    let edges = [0.0, 0.3, 0.5, 0.8, 1.2]
-    let winners : Int[Fin 12] = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]
-    let bins : Int[Fin 12] = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
-    let masses <- traverse(for b : Fin 4. b, b -> focal_bin(clocks, edges[b], edges[b + 1]))
-    let left <- waiting[3](clocks, 0.34, 0.13, 1.2)
-    return for c : Fin 13. select(c == 12, left, masses[bins[min(c, 11)], winners[min(c, 11)]])
+define focal_mass(winner : Int, bin : Int) : D.Result[O.Problem, Real] !{} =
+    let race <- focal()
+    let edges <- focal_edges()
+    case race
+        D.Ok(laws) =>
+            won(laws, winner, 0.13, edges[bin], edges[bin + 1])
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define focal_mass(winner : Int, bin : Int) : Real !{} =
-    let cells <- focal_cells()
-    return cells[4 * winner + bin]
+define focal_left() : D.Result[O.Problem, Real] !{} =
+    let race <- focal()
+    case race
+        D.Ok(laws) =>
+            waiting(laws, 0.13, 1.2)
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define focal_left() : Real !{} =
-    let cells <- focal_cells()
-    return cells[12]
-
-define focal_drop(bin : Int) : Real !{} =
-    let clocks <- focal()
-    let edges = [0.0, 0.3, 0.5, 0.8, 1.2]
-    let before <- waiting[3](clocks, 0.34, 0.13, edges[bin])
-    let after <- waiting[3](clocks, 0.34, 0.13, edges[bin + 1])
-    return before - after
+# Whether the three winners of a bin share the drop, over the bin, in the
+# probability that no clock has finished, to within 1e-12.
+define focal_drop(bin : Int) : Bool !{} =
+    let race <- focal()
+    let edges <- focal_edges()
+    case race
+        D.Ok(laws) =>
+            let a <- won(laws, 0, 0.13, edges[bin], edges[bin + 1])
+            let b <- won(laws, 1, 0.13, edges[bin], edges[bin + 1])
+            let c <- won(laws, 2, 0.13, edges[bin], edges[bin + 1])
+            let before <- waiting(laws, 0.13, edges[bin])
+            let after <- waiting(laws, 0.13, edges[bin + 1])
+            case (a, b, c, before, after)
+                (D.Ok(x), D.Ok(y), D.Ok(z), D.Ok(s), D.Ok(t)) =>
+                    return abs(x + y + z - (s - t)) <= 1e-12
+                _ =>
+                    return false
+        D.Err(_) =>
+            return false
 
 property "the winners of a bin share the drop in the probability that no clock has finished" [numbers=float64] forall (bin : Int in [1, 2, 3]) =
-    expect focal_mass(0, bin) + focal_mass(1, bin) + focal_mass(2, bin) == focal_drop(bin) within 1e-12
+    expect focal_drop(bin)
 
 test "PMDC focal-cell masses against the definition of the clocks" [numbers=float64] =
-    expect focal_mass(0, 2) == 0.84322940640082671438 within 1e-12
-    expect focal_mass(1, 2) == 0.053206270673535241528 within 1e-12
-    expect focal_mass(2, 2) == 0.00012128088644520412221 within 1e-12
-    expect focal_mass(0, 1) == 0.017840548778609678535 within 1e-12
-    expect focal_mass(1, 3) == 0.0028019149174395784391 within 1e-12
-    expect focal_mass(2, 3) == 0.000037573410988822939265 within 1e-12
-    expect focal_left() == 0.0004821859618237660928 within 1e-12
+    expect close(focal_mass(0, 2), 0.84322940640082671438)
+    expect close(focal_mass(1, 2), 0.053206270673535241528)
+    expect close(focal_mass(2, 2), 0.00012128088644520412221)
+    expect close(focal_mass(0, 1), 0.017840548778609678535)
+    expect close(focal_mass(1, 3), 0.0028019149174395784391)
+    expect close(focal_mass(2, 3), 0.000037573410988822939265)
+    expect close(focal_left(), 0.0004821859618237660928)
 ```
 
 Strickland et al. specify the Gaussian rates and the race in the article and its supplement, but they leave implicit how the numerical likelihood treats the case wherein every rate is nonpositive. `run` can take the integrated race masses as finite branches marked with their winner and time bin. This preserves the joint binned law, and thus categorical hits, misses, false alarms, and accuracy, given the binning, the parameters, and the convention for unfinished trials. The package has no native continuous LBA likelihood or sampler, and so the masses must be integrated by the caller ([Strickland et al., 2018, Fig. 1 and Experiment 1 Model Analysis](https://doi.org/10.1037/rev0000113)).
@@ -380,44 +426,54 @@ module Prospective : Block
     export define thresholds() : Real[Fin 2] !{} =
         return [1.1, 1.2]
 
-define ongoing(module B : Block, word : Bool) : Real[Fin 2, Fin 3] !{} =
+define ongoing(module B : Block, word : Bool) : D.Result[O.Problem, D.List[Sampleable[Real]]] !{} =
     let threshold <- B.thresholds()
     let rates = select(word, [2.2, 0.6], [0.7, 2.0])
-    return for k : Fin 2, p : Fin 3. select(p == 0, threshold[k] + 0.5, select(p == 1, rates[k], 1.0))
-
-define delay_bin(clocks : Real[Fin 2, Fin 3], lo : Real, hi : Real) : Real[Fin 2] !{} =
-    won[2](clocks, 0.5, 0.25, lo, hi)
+    let clocks = for k : Fin 2, p : Fin 3. select(p == 0, threshold[k] + 0.5, select(p == 1, rates[k], 1.0))
+    ballistic_race[2](clocks, 0.5)
 
 # Two winners times the bins (.25, .6], (.6, .9] and (.9, 1.5], and no
-# response by 1.5.
-define delay_cells(module B : Block, word : Bool) : Real[Fin 7] !{} =
-    let clocks <- ongoing(B, word)
+# response by 1.5: cell 3 j + i is winner j in bin i, and cell 6 is no
+# response.
+define delay_mass(module B : Block, word : Bool, cell : Int) : D.Result[O.Problem, Real] !{} =
+    let race <- ongoing(B, word)
     let edges = [0.25, 0.6, 0.9, 1.5]
-    let winners : Int[Fin 6] = [0, 0, 0, 1, 1, 1]
-    let bins : Int[Fin 6] = [0, 1, 2, 0, 1, 2]
-    let masses <- traverse(for b : Fin 3. b, b -> delay_bin(clocks, edges[b], edges[b + 1]))
-    let left <- waiting[2](clocks, 0.5, 0.25, 1.5)
-    return for c : Fin 7. select(c == 6, left, masses[bins[min(c, 5)], winners[min(c, 5)]])
+    let bin = cell % 3
+    case race
+        D.Ok(laws) =>
+            if cell == 6 then
+                waiting(laws, 0.25, 1.5)
+            else
+                won(laws, cell / 3, 0.25, edges[bin], edges[bin + 1])
+        D.Err(problem) =>
+            return D.Err(problem)
 
-define delay_mass(module B : Block, word : Bool, cell : Int) : Real !{} =
-    let cells <- delay_cells(B, word)
-    return cells[cell]
-
-define delay_total(module B : Block, word : Bool) : Real !{} =
-    let cells <- delay_cells(B, word)
-    return sum(cells)
+define delay_total(module B : Block, word : Bool) : D.Result[O.Problem, Real] !{} =
+    let start : D.Result[O.Problem, Real] = D.Ok(0.0)
+    let cells <- D.range(0, 7)
+    D.fold_left[Int, D.Result[O.Problem, Real]](add, start, cells)
+where
+    define add(total : D.Result[O.Problem, Real], cell : Int) : D.Result[O.Problem, Real] !{} =
+        let mass <- delay_mass(B, word, cell)
+        case (total, mass)
+            (D.Ok(sum), D.Ok(m)) =>
+                return D.Ok(sum + m)
+            (D.Err(problem), _) =>
+                return D.Err(problem)
+            (_, D.Err(problem)) =>
+                return D.Err(problem)
 
 property "the binned readout of each block and stimulus is a complete law" [numbers=float64] forall (word : Bool in [true, false]) =
-    expect delay_total(Control, word) == 1.0 within 1e-12
-    expect delay_total(Prospective, word) == 1.0 within 1e-12
+    expect close(delay_total(Control, word), 1.0)
+    expect close(delay_total(Prospective, word), 1.0)
 
 test "Delay Theory masses against the definition of the clocks" [numbers=float64] =
-    expect delay_mass(Control, true, 1) == 0.48786151858175721863 within 1e-12
-    expect delay_mass(Control, true, 5) == 0.047221734735472415149 within 1e-12
-    expect delay_mass(Control, false, 4) == 0.42709994954804830738 within 1e-12
-    expect delay_mass(Prospective, true, 0) == 0.062863466322499496004 within 1e-12
-    expect delay_mass(Prospective, false, 6) == 0.13072362265595743447 within 1e-12
-    expect delay_mass(Prospective, false, 2) == 0.094554462947296059885 within 1e-12
+    expect close(delay_mass(Control, true, 1), 0.48786151858175721863)
+    expect close(delay_mass(Control, true, 5), 0.047221734735472415149)
+    expect close(delay_mass(Control, false, 4), 0.42709994954804830738)
+    expect close(delay_mass(Prospective, true, 0), 0.062863466322499496004)
+    expect close(delay_mass(Prospective, false, 6), 0.13072362265595743447)
+    expect close(delay_mass(Prospective, false, 2), 0.094554462947296059885)
 ```
 
 The two fits support a similar role for threshold adjustment in these tasks, with some dependence on the choice of model for non-decision time. Both fitted specifications concern ongoing-task responses. To recover PM hits and misses, one also needs a process for the prospective response, as in PMDC ([Heathcote et al., 2015, pp. 384–386, 393–396 and 404–405](https://doi.org/10.1037/a0038952)).

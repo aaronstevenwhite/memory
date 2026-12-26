@@ -41,7 +41,7 @@ The `memory_examples` package combines more than one package of the workspace. E
 
 The workspace root holds `qvr-workspace.toml`, which lists the publishable members under `packages/`, and `.github/qvr-ci.toml`, which registers the `memory_examples` package under `examples/` for the source check. Each member has its own `qvr.toml`, README, changelog, and license.
 
-Run `qvr ci layout` at the workspace root to check the member manifests, and `qvr ci source --member MEMBER` for each member and for the `memory_examples` package. The source check stages sibling dependencies by path and runs the literate examples. Reusable libraries have no lockfile and resolve their dependencies afresh. The checks need no data and run on Linux and macOS.
+Run `qvr ci layout` at the workspace root to check the member manifests, and `qvr ci source --member MEMBER` for each member and for the `memory_examples` package. The source check stages sibling dependencies by path and runs the literate examples. Reusable libraries have no lockfile and resolve their dependencies afresh. The checks need no data and run on Linux.
 
 ## Releases
 
@@ -55,7 +55,7 @@ The workspace must be in the public `aaronstevenwhite/human-memory` repository t
 
 ### Checks before a release
 
-On pull requests and pushes to `main`, the layout job checks the member manifests. The source job builds each member, and the `memory_examples` package that `[source]` in `.github/qvr-ci.toml` lists, against its path-linked siblings and runs its literate checks on Linux and macOS. The setup action pins the released Quivers version.
+On pull requests and pushes to `main`, the layout job checks the member manifests. The source job builds each member, and the `memory_examples` package that `[source]` in `.github/qvr-ci.toml` lists, against its path-linked siblings and runs its literate checks on Linux. The setup action pins the released Quivers version.
 
 ### Publishing a release
 
@@ -64,9 +64,9 @@ On pull requests and pushes to `main`, the layout job checks the member manifest
 3. Tag that commit `vMAJOR.MINOR.PATCH` and publish a stable GitHub release. For the initial release, save the notes as `release-notes.md` and use these commands.
 
    ```sh
-   git tag -a v0.1.0 -m "memory 0.1.0"
+   git tag -a v0.1.0 -m "Human Memory 0.1.0"
    git push origin v0.1.0
-   gh release create v0.1.0 --verify-tag --title "memory 0.1.0" --notes-file release-notes.md
+   gh release create v0.1.0 --verify-tag --title "Human Memory 0.1.0" --notes-file release-notes.md
    ```
 
 4. The verified-tag job writes a publication plan, and the publisher then writes the member records before the workspace record. Publication starts without an approval step, so publish the GitHub release only when the members are ready.

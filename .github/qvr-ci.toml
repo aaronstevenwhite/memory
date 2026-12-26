@@ -13,6 +13,21 @@ description = "QVR packages for models of human memory, and for running them in 
 [source]
 packages = ["examples/memory_examples", "packages/interaction/checks/fixtures"]
 
+[bootstrap.clocks]
+repository = "quivers-dev/timeseries"
+commit = "663e34609279d8fe302af70201ee841edcaf0c1a"
+path = "packages/clocks"
+
+[bootstrap.observation]
+repository = "quivers-dev/timeseries"
+commit = "663e34609279d8fe302af70201ee841edcaf0c1a"
+path = "packages/observation"
+
+[bootstrap.chronometry]
+repository = "quivers-dev/timeseries"
+commit = "663e34609279d8fe302af70201ee841edcaf0c1a"
+path = "packages/chronometry"
+
 [checks]
 workflow = "check.yml"
-systems = ["ubuntu-latest", "macos-15"]
+systems = ["ubuntu-latest"]

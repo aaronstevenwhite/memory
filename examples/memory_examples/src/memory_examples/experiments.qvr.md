@@ -9,15 +9,15 @@ Both experiments use values chosen so that every probability is an exact rationa
 
 ## Two tests of one event
 
-An event with features $(1, 1)$ is studied once, and each feature is stored with probability $1/2$, independently. The same event is then tested twice, and the response is "old" if the intensity of its [echo](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/traces.qvr.md#the-echo-in-minerva-2), in the sense of MINERVA 2 ([Hintzman, 1984](https://doi.org/10.3758/BF03202365)), is at least $1/2$.
+An event with features $(1, 1)$ is studied once, and each feature is stored with probability $1/2$, independently. The same event is then tested twice, and the response is "old" if the intensity of its [echo](../../../../packages/memory_mechanisms/src/memory_mechanisms/traces.qvr.md#the-echo-in-minerva-2), in the sense of MINERVA 2 ([Hintzman, 1984](https://doi.org/10.3758/BF03202365)), is at least $1/2$.
 
 If both features are stored, the intensity is 1. If one is stored, the similarity of the probe to the trace is $1/2$ and the intensity is $(1/2)^3 = 1/8$, and if neither is stored, the intensity is 0. The response is thus "old" on both tests with probability $1/4$, which is the probability that both features are stored, and the two responses never differ. Treating the tests as independent would instead give $1/16$.
 
-The model's state is the matrix of its traces, with one row for the one studied event. Before the study trial the row is zero, and a row of zeros adds nothing to an echo, so the state needs no separate mark for an event not yet stored. The response is a [rating](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/choice.qvr.md) against the single criterion $1/2$.
+The model's state is the matrix of its traces, with one row for the one studied event. Before the study trial the row is zero, and a row of zeros adds nothing to an echo, so the state needs no separate mark for an event not yet stored. The response is a [rating](../../../../packages/memory_mechanisms/src/memory_mechanisms/choice.qvr.md) against the single criterion $1/2$.
 
 ## Ending an experiment on a response
 
-In the second experiment, the two processes of the [motor model](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/motor.qvr.md) start in states $-1$ and $1$, with retention $1/2$ and $3/4$. The experiment consists of error-clamp trials, on which the error is zero whatever the response, and it ends once the compensation reaches $1/4$. The learning rates in the code, $1/2$ and $1/8$, multiply that zero error and so do not affect the record.
+In the second experiment, the two processes of the [motor model](../../../../packages/memory_mechanisms/src/memory_mechanisms/motor.qvr.md) start in states $-1$ and $1$, with retention $1/2$ and $3/4$. The experiment consists of error-clamp trials, on which the error is zero whatever the response, and it ends once the compensation reaches $1/4$. The learning rates in the code, $1/2$ and $1/8$, multiply that zero error and so do not affect the record.
 
 The compensation is $0$ on the first trial and $-1/2 + 3/4 = 1/4$ on the second, where the experiment ends. This is the pattern that [Smith et al. (2006)](https://doi.org/10.1371/journal.pbio.0040179) term spontaneous recovery, in which compensation returns without any error because the fast process decays first. The example stipulates the two starting states, which have the signs that adaptation followed by a brief reversal would leave; it does not derive them from a training schedule.
 

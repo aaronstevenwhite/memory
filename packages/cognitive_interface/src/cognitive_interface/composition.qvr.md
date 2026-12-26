@@ -62,7 +62,7 @@ $$
 \tag{4}
 $$
 
-for every reachable state $m$ and permitted input $u$. This is the commutation condition of [Reductions between models](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/reductions.qvr.md#observable-records), where the map is written $f$. In finite spaces, the left side adds the probabilities of all transitions that have the same exported event and the same image of the next state.
+for every reachable state $m$ and permitted input $u$. This is the commutation condition of [Reductions between models](../../../memory_mechanisms/src/memory_mechanisms/reductions.qvr.md#observable-records), where the map is written $f$. In finite spaces, the left side adds the probabilities of all transitions that have the same exported event and the same image of the next state.
 
 If the replacement starts from the image of the initial law, then after each event the two compositions assign the same law to the image of the state and the history of exported events. The parser and the task choose their next steps from that history alone, so the equality holds for every finite trace by induction.
 
@@ -70,7 +70,7 @@ Equality of the retrieval probabilities at each probe is weaker than (4). Suppos
 
 The same map of states can also satisfy (4) for one type of event and fail it for another. Let the state be a pair of strengths $(a,b)$ with $a,b>0$, let a probe leave it unchanged, and let $\phi(a,b)=a+b$. If the probe exports the total strength, (4) holds. If it exports an item sampled in proportion to its strength, then exchanging unequal $a$ and $b$ changes the probability of the first item but leaves the sum unchanged, so (4) fails.
 
-The [summaries of memory for retrieval](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/summaries.qvr.md) apply (4) to models in `memory_mechanisms`. [Translating between representations](adapters.qvr.md#translating-between-representations) gives the form of the condition that also translates inputs and events from one theory's terms to another's.
+The [summaries of memory for retrieval](../../../memory_mechanisms/src/memory_mechanisms/summaries.qvr.md) apply (4) to models in `memory_mechanisms`. [Translating between representations](adapters.qvr.md#translating-between-representations) gives the form of the condition that also translates inputs and events from one theory's terms to another's.
 
 ## Elapsed time
 

@@ -17,7 +17,7 @@ qvr add @aaronstevenwhite.io/memory_mechanisms
 
 The workspace has no release, and so the package is used by path: in a checkout of the workspace, set the `memory_mechanisms` dependency of a local project to the path of this package before running `qvr lock`, and then import `memory_mechanisms` in a QVR module. The package depends only on the standard library of Quivers. The [worked example](src/memory_mechanisms/examples/fact_recall.qvr.md) contains a runnable QVR test.
 
-To compute the probability of a whole experimental record, combine the package with [`interaction`](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/interaction/README.md), which runs a model through a task that can respond to it.
+To compute the probability of a whole experimental record, combine the package with [`interaction`](../interaction/README.md), which runs a model through a task that can respond to it.
 
 ## Interface
 

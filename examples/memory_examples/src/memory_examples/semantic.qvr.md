@@ -3,7 +3,7 @@ title: "Random walks on a semantic network"
 description: "Checked reductions of the four network walks and the cluster-only walk of Abbott, Austerweil, and Griffiths (2015)."
 ---
 
-In a semantic fluency task a person names members of a category, and what is recorded is the order of the responses and the times between them. A random walk on a semantic network predicts such a record only through the first visits of the walk to eligible nodes, and so a translation of the walk must preserve the law of those first visits and of the steps between them. This page derives and tests the row for random walks in the coverage table for [semantic and associative memory](https://github.com/aaronstevenwhite/human-memory/blob/main/packages/memory_mechanisms/src/memory_mechanisms/coverage/semantic_memory.qvr.md), stating each walk as a weighted relation whose weight at a record is the probability of that record.
+In a semantic fluency task a person names members of a category, and what is recorded is the order of the responses and the times between them. A random walk on a semantic network predicts such a record only through the first visits of the walk to eligible nodes, and so a translation of the walk must preserve the law of those first visits and of the steps between them. This page derives and tests the row for random walks in the coverage table for [semantic and associative memory](../../../../packages/memory_mechanisms/src/memory_mechanisms/coverage/semantic_memory.qvr.md), stating each walk as a weighted relation whose weight at a record is the probability of that record.
 
 ## Abbott et al. 2015
 
